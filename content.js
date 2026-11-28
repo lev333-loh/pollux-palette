@@ -146,11 +146,13 @@
       "--mat-menu-item-icon-color",
       "--gm3-sys-color-primary",
       "--gm3-sys-color-primary-variant",
+      "--mat-sys-primary",
       "--x1uyhldl"
     ],
     "onPrimary": [
       "--gem-sys-color--on-primary",
       "--gm3-sys-color-on-primary",
+      "--mat-sys-on-primary",
       "--x1fm5spw"
     ],
     "primaryContainer": [
@@ -226,6 +228,8 @@
       "--gem-sys-color--inverse-surface",
       "--mat-tooltip-container-color",
       "--mdc-plain-tooltip-container-color",
+      "--mdc-snackbar-container-color",
+      "--mat-snack-bar-container-color",
       "--gm3-sys-color-inverse-surface",
       "--gm3-tooltip-plain-container-color"
     ],
@@ -233,11 +237,14 @@
       "--gem-sys-color--inverse-on-surface",
       "--mat-tooltip-supporting-text-color",
       "--mdc-plain-tooltip-supporting-text-color",
+      "--mdc-snackbar-supporting-text-color",
+      "--mat-snack-bar-supporting-text-color",
       "--gm3-sys-color-inverse-on-surface",
       "--gm3-tooltip-plain-supporting-text-color"
     ],
     "inversePrimary": [
-      "--gem-sys-color--inverse-primary"
+      "--gem-sys-color--inverse-primary",
+      "--mat-snack-bar-button-color"
     ]
   };
 
@@ -356,6 +363,7 @@
     const lines = [];
     function emitBindings(selector, prefix, isDark) {
       lines.push(`${selector} {`);
+      lines.push(`  color-scheme: ${isDark ? "dark" : "light"} !important;`);
       for (const role in THEME_MAP) {
         const varNames = THEME_MAP[role];
         for (const varName of varNames) {
@@ -436,6 +444,7 @@
       const p = resolveBranchTokens(rawP, isDark);
 
       lines.push(`${selector} {`);
+      lines.push(`  color-scheme: ${isDark ? "dark" : "light"} !important;`);
       for (const role in map) {
         const varNames = Array.isArray(map[role]) ? map[role] : [map[role]];
         for (const varName of varNames) {

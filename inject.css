@@ -754,6 +754,28 @@ mat-expansion-panel mat-icon {
   fill: var(--monet-sidebar-icon, var(--gem-sys-color--primary)) !important;
 }
 
+/* Markdown blockquotes */
+message-content blockquote,
+.markdown blockquote,
+response-element blockquote {
+  border-inline-start: 3px solid var(--gem-sys-color--primary, var(--monet-sidebar-icon, #653655)) !important;
+  background-color: color-mix(in srgb, var(--monet-surface-container, var(--gem-sys-color--surface-container)) 68%, transparent) !important;
+  color: var(--monet-input-text, var(--gem-sys-color--on-surface)) !important;
+  border-radius: 0 12px 12px 0 !important;
+  padding: 10px 16px !important;
+  margin: 12px 0 !important;
+}
+
+message-content blockquote > :first-child,
+.markdown blockquote > :first-child {
+  margin-top: 0 !important;
+}
+
+message-content blockquote > :last-child,
+.markdown blockquote > :last-child {
+  margin-bottom: 0 !important;
+}
+
 
 /* ============================================================
    2. INPUT AREA PILL (SATURATED MATERIAL YOU COLOR)
@@ -930,8 +952,6 @@ mat-sidenav,
 .mat-drawer,
 .mat-sidenav,
 bard-sidenav,
-bard-sidenav-container,
-side-navigation-v2,
 side-navigation-content,
 .gds-sidenav-list {
   background-color: var(--monet-sidebar-bg, var(--gem-sys-color--surface, #FFF8F9)) !important;
@@ -947,12 +967,18 @@ gem-nav-list-item [class*="title"],
 .gds-sidenav-list a,
 .gds-sidenav-list button,
 .gds-sidenav-list .mat-list-item-content,
-side-navigation-v2 a,
-side-navigation-v2 button {
+bard-sidenav a,
+bard-sidenav button,
+side-navigation-content a,
+side-navigation-content button,
+mat-sidenav a,
+mat-sidenav button {
   color: var(--monet-sidebar-text, var(--gem-sys-color--on-surface, #3A2F35)) !important;
 }
 
-side-navigation-v2 mat-icon,
+bard-sidenav mat-icon,
+side-navigation-content mat-icon,
+mat-sidenav mat-icon,
 .gds-sidenav-list mat-icon,
 gem-nav-list-item mat-icon {
   color: var(--monet-sidebar-icon, var(--gem-sys-color--primary, #653655)) !important;
@@ -963,7 +989,9 @@ gem-nav-list-item mat-icon {
 .conversations-container .conversation.selected,
 .gem-nav-list-item.is-active,
 .gds-sidenav-list .is-active,
-side-navigation-v2 .is-active {
+bard-sidenav .is-active,
+side-navigation-content .is-active,
+mat-sidenav .is-active {
   background-color: var(--monet-sidebar-selected-bg, var(--gem-sys-color--primary-container, #FCBCE2)) !important;
   color: var(--monet-sidebar-selected-text, var(--gem-sys-color--on-primary-container, #3A2F35)) !important;
   border-radius: 28px !important;
@@ -978,10 +1006,18 @@ gem-nav-list-item:hover,
 gem-nav-list-item:hover *,
 gem-nav-list-item:hover span,
 gem-nav-list-item:hover [class*="title"],
-side-navigation-v2 a:hover,
-side-navigation-v2 a:hover *,
-side-navigation-v2 button:hover,
-side-navigation-v2 button:hover *,
+bard-sidenav a:hover,
+bard-sidenav a:hover *,
+bard-sidenav button:hover,
+bard-sidenav button:hover *,
+side-navigation-content a:hover,
+side-navigation-content a:hover *,
+side-navigation-content button:hover,
+side-navigation-content button:hover *,
+mat-sidenav a:hover,
+mat-sidenav a:hover *,
+mat-sidenav button:hover,
+mat-sidenav button:hover *,
 .gds-sidenav-list a:hover,
 .gds-sidenav-list a:hover *,
 .gds-sidenav-list button:hover,
@@ -996,8 +1032,12 @@ gem-nav-list-item:hover {
 }
 
 /* Bottom "Скачать приложение" or secondary button in drawer */
-side-navigation-v2 .get-app-button,
-side-navigation-v2 footer button,
+bard-sidenav .get-app-button,
+bard-sidenav footer button,
+side-navigation-content .get-app-button,
+side-navigation-content footer button,
+mat-sidenav .get-app-button,
+mat-sidenav footer button,
 .gds-sidenav-footer button {
   background-color: var(--monet-sidebar-hover-bg, var(--gem-sys-color--surface-container-high)) !important;
   color: var(--monet-sidebar-text, var(--gem-sys-color--on-surface)) !important;
@@ -1459,6 +1499,25 @@ mat-tooltip-component,
   transform-origin: center bottom !important;
 }
 
+/* Material 3 Snackbars / Toasts */
+.mat-mdc-snack-bar-container .mdc-snackbar__surface,
+mat-snack-bar-container .mdc-snackbar__surface {
+  background-color: var(--monet-surface-container-highest, var(--gem-sys-color--inverse-surface, #383136)) !important;
+  color: var(--monet-input-text, var(--gem-sys-color--inverse-on-surface, #EDE0E4)) !important;
+  border: 1px solid var(--monet-border, var(--gem-sys-color--outline-variant, rgba(255, 255, 255, 0.14))) !important;
+  border-radius: 14px !important;
+}
+
+.mat-mdc-snack-bar-container .mdc-snackbar__label,
+mat-snack-bar-container .mdc-snackbar__label {
+  color: var(--monet-input-text, var(--gem-sys-color--inverse-on-surface, #EDE0E4)) !important;
+}
+
+.mat-mdc-snack-bar-container .mat-mdc-snack-bar-action,
+mat-snack-bar-container .mat-mdc-snack-bar-action {
+  color: var(--monet-sidebar-icon, var(--gem-sys-color--primary, #FCBCE2)) !important;
+}
+
 
 /* ============================================================
    11. TOP MENU BUTTON & SIDEBAR ICON HOVER
@@ -1485,8 +1544,12 @@ button[aria-label*="menu" i]:hover,
 [data-test-id="user-profile-button"],
 .gds-sidenav-footer a:has(img),
 .gds-sidenav-footer button:has(img),
-side-navigation-v2 .user-info,
-side-navigation-v2 [class*="profile"] {
+bard-sidenav .user-info,
+bard-sidenav [class*="profile"],
+side-navigation-content .user-info,
+side-navigation-content [class*="profile"],
+mat-sidenav .user-info,
+mat-sidenav [class*="profile"] {
   border-radius: 20px !important;
   color: var(--monet-sidebar-text, var(--gem-sys-color--on-surface, #EDE0E4)) !important;
   transition: background-color 0.15s ease !important;
