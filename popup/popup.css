@@ -35,6 +35,12 @@ body {
   transition: background-color 0.28s var(--md-easing-emphasized), color 0.24s var(--md-easing-emphasized);
 }
 
+body.is-dragging,
+body.is-dragging * {
+  transition: none !important;
+  animation: none !important;
+}
+
 .card {
   display: flex;
   flex-direction: column;
@@ -305,13 +311,16 @@ body {
 
 .wheel-handle {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 18px;
   height: 18px;
   border-radius: 50%;
   border: 2px solid #FFFFFF;
   box-shadow: 0 0 4px rgba(0, 0, 0, 0.7), inset 0 0 2px rgba(0, 0, 0, 0.5);
   pointer-events: none;
-  transform: translate(-50%, -50%);
+  transform: translate3d(90px, 90px, 0) translate(-50%, -50%);
+  will-change: transform;
   background-color: var(--p-primary, #814F70);
   transition: transform 0.05s ease;
 }

@@ -42,9 +42,19 @@ function broadcastPalette(palette, themeMode) {
   });
 }
 
+let persistTimer = null;
+let pendingPersistState = null;
+
+function flushPersistPalette() {
+  if (!pendingPersistState) return;
+  const state = pendingPersistState;
+  pendingPersistState = null;
+  browser.storage.local.set(state);
+}
+
 browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg && msg.type === "UPDATE_PALETTE") {
-    browser.storage.local.set({
+    pendingPersistState = {
       seedColor: msg.seedColor,
       presetName: msg.presetName,
       schemeStyle: msg.schemeStyle,
@@ -52,7 +62,20 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       themeMode: msg.themeMode || "dark",
       contrastLevel: typeof msg.contrastLevel === "number" ? msg.contrastLevel : 0,
       activePalette: msg.palette,
-    });
+    };
+    if (msg.livePreview) {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        flushPersistPalette();
+      }, 180);
+    } else {
+      if (persistTimer) {
+        clearTimeout(persistTimer);
+        persistTimer = null;
+      }
+      flushPersistPalette();
+    }
     broadcastPalette(msg.palette, msg.themeMode || "dark");
     sendResponse({ ok: true });
     return true;

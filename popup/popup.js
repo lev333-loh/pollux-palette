@@ -156,8 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const dist = currentS * WHEEL_RADIUS;
       const mx = WHEEL_CENTER + dist * Math.cos(rad);
       const my = WHEEL_CENTER + dist * Math.sin(rad);
-      wheelHandle.style.left = mx + "px";
-      wheelHandle.style.top = my + "px";
+      wheelHandle.style.transform = `translate3d(${mx.toFixed(1)}px, ${my.toFixed(1)}px, 0) translate(-50%, -50%)`;
       wheelHandle.style.backgroundColor = hex;
     }
 
@@ -187,16 +186,86 @@ document.addEventListener("DOMContentLoaded", () => {
     updateHandleAndSlider(hex);
   }
 
-  function applyFromWheel() {
+  const LIVE_IPC_INTERVAL_MS = 28;
+  let wheelFrameId = 0;
+  let lastIpcSentTs = 0;
+  let pendingIpcTimer = null;
+  let pendingIpcPayload = null;
+  let dragIdleTimer = null;
+
+  function setDraggingState(active) {
+    if (dragIdleTimer) {
+      clearTimeout(dragIdleTimer);
+      dragIdleTimer = null;
+    }
+    document.body.classList.toggle("is-dragging", active);
+  }
+
+  function pulseDraggingState() {
+    setDraggingState(true);
+    dragIdleTimer = setTimeout(() => {
+      dragIdleTimer = null;
+      document.body.classList.remove("is-dragging");
+    }, 180);
+  }
+
+  function flushPaletteIpc(forceImmediate) {
+    if (!pendingIpcPayload) return;
+    if (forceImmediate && pendingIpcTimer) {
+      clearTimeout(pendingIpcTimer);
+      pendingIpcTimer = null;
+    }
+    const payload = pendingIpcPayload;
+    pendingIpcPayload = null;
+    lastIpcSentTs = performance.now();
+    if (forceImmediate) payload.livePreview = false;
+    browser.runtime.sendMessage(payload);
+  }
+
+  function sendPaletteUpdate(payload, isLive) {
+    if (!isLive) {
+      pendingIpcPayload = payload;
+      flushPaletteIpc(true);
+      return;
+    }
+    pendingIpcPayload = payload;
+    const elapsed = performance.now() - lastIpcSentTs;
+    if (elapsed >= LIVE_IPC_INTERVAL_MS && !pendingIpcTimer) {
+      flushPaletteIpc(false);
+    } else if (!pendingIpcTimer) {
+      pendingIpcTimer = setTimeout(() => {
+        pendingIpcTimer = null;
+        flushPaletteIpc(false);
+      }, Math.max(4, LIVE_IPC_INTERVAL_MS - elapsed));
+    }
+  }
+
+  function applyFromWheel(isLive) {
     const [r, g, b] = hsvToRgb(currentH, currentS, currentV);
     const hex = rgbToHex(r, g, b);
     updateHandleAndSlider(hex);
-    applySeed(hex, "custom");
+    if (!isLive) {
+      if (wheelFrameId) {
+        cancelAnimationFrame(wheelFrameId);
+        wheelFrameId = 0;
+      }
+      setDraggingState(false);
+      applySeed(hex, "custom", null, null, null, null, { live: false, skipSync: true });
+      return;
+    }
+    if (!wheelFrameId) {
+      wheelFrameId = requestAnimationFrame(() => {
+        wheelFrameId = 0;
+        const [cr, cg, cb] = hsvToRgb(currentH, currentS, currentV);
+        const frameHex = rgbToHex(cr, cg, cb);
+        applySeed(frameHex, "custom", null, null, null, null, { live: true, skipSync: true });
+      });
+    }
   }
 
-  function handleWheelPointer(e) {
+  function handleWheelPointer(e, isLive, cachedRect) {
     if (!wheelWrapper) return;
-    const rect = wheelWrapper.getBoundingClientRect();
+    const rect = cachedRect || wheelWrapper.getBoundingClientRect();
     const px = e.clientX - rect.left;
     const py = e.clientY - rect.top;
     const dx = px - WHEEL_CENTER;
@@ -205,32 +274,68 @@ document.addEventListener("DOMContentLoaded", () => {
     const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
     currentH = angle;
     currentS = dist / WHEEL_RADIUS;
-    applyFromWheel();
+    applyFromWheel(isLive);
+  }
+
+  function bindLiveRange(sliderEl, onImmediate, onFrame, onCommit) {
+    if (!sliderEl) return;
+    let frameId = 0;
+    sliderEl.addEventListener("pointerdown", () => setDraggingState(true));
+    sliderEl.addEventListener("input", () => {
+      pulseDraggingState();
+      onImmediate();
+      if (!frameId) {
+        frameId = requestAnimationFrame(() => {
+          frameId = 0;
+          onFrame();
+        });
+      }
+    });
+    const finish = (shouldCommit) => {
+      if (frameId) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+      setDraggingState(false);
+      if (shouldCommit) onCommit();
+    };
+    sliderEl.addEventListener("change", () => finish(true));
+    sliderEl.addEventListener("pointerup", () => setDraggingState(false));
+    sliderEl.addEventListener("pointercancel", () => finish(true));
+    sliderEl.addEventListener("blur", () => setDraggingState(false));
   }
 
   if (wheelWrapper) {
     wheelWrapper.addEventListener("pointerdown", (e) => {
-      wheelWrapper.setPointerCapture(e.pointerId);
-      handleWheelPointer(e);
+      try { wheelWrapper.setPointerCapture(e.pointerId); } catch (_) {}
+      setDraggingState(true);
+      const wheelRect = wheelWrapper.getBoundingClientRect();
+      handleWheelPointer(e, true, wheelRect);
 
       function onPointerMove(evt) {
-        handleWheelPointer(evt);
+        handleWheelPointer(evt, true, wheelRect);
       }
       function onPointerUp(evt) {
         wheelWrapper.removeEventListener("pointermove", onPointerMove);
         wheelWrapper.removeEventListener("pointerup", onPointerUp);
+        wheelWrapper.removeEventListener("pointercancel", onPointerUp);
+        handleWheelPointer(evt, false, wheelRect);
       }
       wheelWrapper.addEventListener("pointermove", onPointerMove);
       wheelWrapper.addEventListener("pointerup", onPointerUp);
+      wheelWrapper.addEventListener("pointercancel", onPointerUp);
     });
   }
 
-  if (valueSlider) {
-    valueSlider.addEventListener("input", () => {
+  bindLiveRange(
+    valueSlider,
+    () => { currentV = parseInt(valueSlider.value, 10) / 100; },
+    () => { applyFromWheel(true); },
+    () => {
       currentV = parseInt(valueSlider.value, 10) / 100;
-      applyFromWheel();
-    });
-  }
+      applyFromWheel(false);
+    }
+  );
 
   if (customHexInput) {
     customHexInput.addEventListener("input", (e) => {
@@ -491,9 +596,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   );
 
-  function updateActiveUI(hex, preset) {
+  function updateActiveUI(hex, preset, uiOpts) {
+    const live = Boolean(uiOpts && uiOpts.live);
+    const skipSync = Boolean(uiOpts && uiOpts.skipSync);
     const isMonochrome = currentScheme === "monochrome";
-    if (activeDot.style.backgroundColor || activeDot.classList.contains("is-monochrome")) {
+    if (!live && (activeDot.style.backgroundColor || activeDot.classList.contains("is-monochrome"))) {
       activeDot.classList.remove("is-pulsing");
       void activeDot.offsetWidth;
       activeDot.classList.add("is-pulsing");
@@ -524,10 +631,13 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
 
-    syncPickerToHex(hex);
+    if (!skipSync) {
+      syncPickerToHex(hex);
+    }
   }
 
-  function applySeed(hex, presetName, scheme, era, mode, contrast) {
+  function applySeed(hex, presetName, scheme, era, mode, contrast, uiOpts) {
+    const live = Boolean(uiOpts && uiOpts.live);
     currentSeed = hex;
     currentPreset = presetName;
     currentScheme = scheme || currentScheme || "tonal_spot";
@@ -541,25 +651,31 @@ document.addEventListener("DOMContentLoaded", () => {
     if (typeof contrast === "number") {
       updateContrastUI(contrast);
     }
-    updateEraUI(currentEra);
-    updateSchemeUI(currentScheme);
+    if (!live) {
+      updateEraUI(currentEra);
+      updateSchemeUI(currentScheme);
+    }
 
-    updateActiveUI(hex, presetName);
+    updateActiveUI(hex, presetName, uiOpts);
     const palette = MaterialColor.generateM3Palette(hex, currentScheme, currentEra, {
       contrastLevel: currentContrast,
     });
     applyMonetThemeToPopup(palette, currentThemeMode);
 
-    browser.runtime.sendMessage({
-      type: "UPDATE_PALETTE",
-      seedColor: hex,
-      presetName: presetName,
-      schemeStyle: currentScheme,
-      monetEra: currentEra,
-      themeMode: currentThemeMode,
-      contrastLevel: currentContrast,
-      palette: palette,
-    });
+    sendPaletteUpdate(
+      {
+        type: "UPDATE_PALETTE",
+        seedColor: hex,
+        presetName: presetName,
+        schemeStyle: currentScheme,
+        monetEra: currentEra,
+        themeMode: currentThemeMode,
+        contrastLevel: currentContrast,
+        livePreview: live,
+        palette: palette,
+      },
+      live
+    );
   }
 
   function handleThemeToggleClick() {
@@ -595,12 +711,22 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  if (contrastSlider) {
-    contrastSlider.addEventListener("input", () => {
-      const val = parseFloat(contrastSlider.value);
-      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, val);
-    });
-  }
+  bindLiveRange(
+    contrastSlider,
+    () => { updateContrastUI(parseFloat(contrastSlider.value)); },
+    () => {
+      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, parseFloat(contrastSlider.value), {
+        live: true,
+        skipSync: true,
+      });
+    },
+    () => {
+      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, parseFloat(contrastSlider.value), {
+        live: false,
+        skipSync: true,
+      });
+    }
+  );
 
   if (contrastPresets) {
     contrastPresets.addEventListener("click", (e) => {
