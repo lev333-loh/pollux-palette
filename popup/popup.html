@@ -232,7 +232,7 @@
               <path class="theme-toggle-path" d="M480-120q-150 0-255-105T120-480q0-135 79.5-229T408-830q20-5 34-1t22 15q8 10 7.5 25t-8.5 35q-9 23-14 47t-5 49q0 90 63 153t153 63q25 0 48.5-4.5T754-461q22-8 38-7t26 9q10 8 13 23t-2 36q-27 121-121 200.5T480-120Zm0-60q109 0 190-67.5T771-406q-25 11-53.5 16.5T660-384q-115 0-195.5-80.5T384-660q0-24 5-51.5t18-62.5q-98 27-162.5 109.5T180-480q0 125 87.5 212.5T480-180Zm-4-297Z"/>
             </svg>
           </button>
-          <button type="button" class="icon-btn reset-btn" id="resetTuningBtn" title="Скинути налаштування (Standard 0.0)">
+          <button type="button" class="icon-btn reset-btn" id="resetTuningBtn" title="Скинути тюнінг (Contrast 0.0 · Vibrancy 1.0× · Tint 1.0×)">
             <svg class="m3-icon" viewBox="0 -960 960 960" aria-hidden="true">
               <path d="M477-120q-142 0-243.5-95.5T121-451q-1-12 7.5-21t21.5-9q12 0 20.5 8.5T181-451q11 115 95 193t201 78q127 0 215-89t88-216q0-124-89-209.5T477-780q-68 0-127.5 31T246-667h75q13 0 21.5 8.5T351-637q0 13-8.5 21.5T321-607H172q-13 0-21.5-8.5T142-637v-148q0-13 8.5-21.5T172-815q13 0 21.5 8.5T202-785v76q52-61 123.5-96T477-840q75 0 141 28t115.5 76.5Q783-687 811.5-622T840-482q0 75-28.5 141t-78 115Q684-177 618-148.5T477-120Z"/>
             </svg>
@@ -254,15 +254,53 @@
               <span class="tuning-badge" id="contrastValueBadge">Standard · 0.0</span>
             </div>
             <input type="range" id="contrastSlider" class="m3-slider" min="-0.5" max="1" step="0.1" value="0" aria-label="Contrast Level">
-            <div class="contrast-presets" id="contrastPresets">
-              <button type="button" class="contrast-chip" data-contrast="-0.3">Soft</button>
-              <button type="button" class="contrast-chip active" data-contrast="0">Standard</button>
-              <button type="button" class="contrast-chip" data-contrast="0.5">Medium</button>
-              <button type="button" class="contrast-chip" data-contrast="1">High</button>
+            <div class="contrast-presets tuning-presets" id="contrastPresets">
+              <button type="button" class="contrast-chip tuning-chip" data-contrast="-0.3" data-value="-0.3">Soft</button>
+              <button type="button" class="contrast-chip tuning-chip active" data-contrast="0" data-value="0">Standard</button>
+              <button type="button" class="contrast-chip tuning-chip" data-contrast="0.5" data-value="0.5">Medium</button>
+              <button type="button" class="contrast-chip tuning-chip" data-contrast="1" data-value="1">High</button>
+            </div>
+          </div>
+
+          <div class="tuning-item" id="vibrancyTuningItem">
+            <div class="tuning-item-head">
+              <div class="tuning-item-label">
+                <svg class="m3-icon m3-icon-sm" viewBox="0 -960 960 960" aria-hidden="true">
+                  <path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-85 32-158t87.5-127q55.5-54 130-84.5T489-880q79 0 150 26.5T763.5-780q53.5 47 85 111.5T880-527q0 108-63 170.5T650-294h-75q-18 0-31 14t-13 31q0 27 14.5 46t14.5 44q0 38-21 58.5T480-80Zm0-400Zm-198 11q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm126-170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm214 0q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm131 170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15ZM480-140q11 0 15.5-4.5T500-159q0-14-14.5-26T471-238q0-46 30-81t76-35h73q76 0 123-44.5T820-527q0-132-100-212.5T489-820q-146 0-247.5 98.5T140-480q0 141 99.5 240.5T480-140Z"/>
+                </svg>
+                <span>Vibrancy</span>
+              </div>
+              <span class="tuning-badge" id="vibrancyValueBadge">Standard · 1.0×</span>
+            </div>
+            <input type="range" id="vibrancySlider" class="m3-slider" min="0" max="2" step="0.1" value="1" aria-label="Vibrancy">
+            <div class="tuning-presets" id="vibrancyPresets">
+              <button type="button" class="tuning-chip" data-value="0.5">Muted</button>
+              <button type="button" class="tuning-chip active" data-value="1">Standard</button>
+              <button type="button" class="tuning-chip" data-value="1.5">Vivid</button>
+              <button type="button" class="tuning-chip" data-value="2">Max</button>
+            </div>
+          </div>
+
+          <div class="tuning-item" id="tintTuningItem">
+            <div class="tuning-item-head">
+              <div class="tuning-item-label">
+                <svg class="m3-icon m3-icon-sm" viewBox="0 -960 960 960" aria-hidden="true">
+                  <path d="M480-80q-137 0-228.5-94T160-408q0-100 79.5-217.5T480-880q161 137 240.5 254.5T800-408q0 140-91.5 234T480-80Zm0-60q112 0 186-76.5T740-408q0-78-66.5-177.5T480-801v661Z"/>
+                </svg>
+                <span>Surface Tint</span>
+              </div>
+              <span class="tuning-badge" id="tintValueBadge">Standard · 1.0×</span>
+            </div>
+            <input type="range" id="tintSlider" class="m3-slider" min="0" max="3" step="0.1" value="1" aria-label="Surface Tint">
+            <div class="tuning-presets" id="tintPresets">
+              <button type="button" class="tuning-chip" data-value="0">Clean</button>
+              <button type="button" class="tuning-chip active" data-value="1">Standard</button>
+              <button type="button" class="tuning-chip" data-value="2">Rich</button>
+              <button type="button" class="tuning-chip" data-value="3">Deep</button>
             </div>
           </div>
         </div>
-        <div class="settings-hint">Регулює контраст фону, тексту та рамок. Блок розрахований під 3 Monet-повзунки (Vibrancy та Tint — далі).</div>
+        <div class="settings-hint">Регулює контраст тексту та меж, насиченість акцентів (Vibrancy) і глибину тонування фону (Surface Tint).</div>
       </div>
     </div>
   </div>

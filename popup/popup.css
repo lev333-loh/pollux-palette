@@ -825,23 +825,28 @@ body.is-dragging * {
 .settings-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   background: var(--p-surface-container, #251F23);
   border: 1px solid var(--p-outline-variant, rgba(255, 255, 255, 0.12));
   border-radius: 16px;
-  padding: 14px;
+  padding: 12px 14px;
 }
 
 .sliders-stack {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 11px;
 }
 
 .tuning-item {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+}
+
+.tuning-item + .tuning-item {
+  padding-top: 10px;
+  border-top: 1px solid var(--p-outline-variant, rgba(255, 255, 255, 0.08));
 }
 
 .tuning-item-head {
@@ -874,13 +879,15 @@ body.is-dragging * {
   font-family: ui-monospace, SFMono-Regular, "SF Mono", monospace;
 }
 
-.contrast-presets {
+.contrast-presets,
+.tuning-presets {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 6px;
 }
 
-.contrast-chip {
+.contrast-chip,
+.tuning-chip {
   padding: 6px 4px;
   border: 1px solid var(--p-outline-variant, rgba(255, 255, 255, 0.12));
   border-radius: 9999px;
@@ -892,16 +899,19 @@ body.is-dragging * {
   transition: background-color 0.18s var(--md-easing-emphasized), color 0.18s var(--md-easing-emphasized), transform 0.14s var(--md-easing-emphasized), border-color 0.18s var(--md-easing-emphasized);
 }
 
-.contrast-chip:hover {
+.contrast-chip:hover,
+.tuning-chip:hover {
   background: var(--p-surface-container-highest, #383136);
   color: var(--p-on-surface, #EDE0E4);
 }
 
-.contrast-chip:active {
+.contrast-chip:active,
+.tuning-chip:active {
   transform: scale(0.95);
 }
 
-.contrast-chip.active {
+.contrast-chip.active,
+.tuning-chip.active {
   background: var(--p-primary-container, #4A3343);
   border-color: var(--p-primary, #814F70);
   color: var(--p-on-primary-container, #FFFFFF);

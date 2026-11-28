@@ -81,10 +81,30 @@
     return "#" + [r, g, bVal].map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
   }
 
-  function clampContrast(value) {
+  function clampRange(value, min, max, fallback) {
     const num = Number(value);
-    if (!Number.isFinite(num)) return 0;
-    return Math.max(-0.5, Math.min(1.0, Math.round(num * 100) / 100));
+    if (!Number.isFinite(num)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(num * 100) / 100));
+  }
+
+  function readTuningOptions(source) {
+    const src = source || {};
+    return {
+      contrastLevel: clampRange(src.contrastLevel, -0.5, 1.0, 0),
+      vibrancyLevel: clampRange(src.vibrancyLevel, 0.0, 2.0, 1.0),
+      tintLevel: clampRange(src.tintLevel, 0.0, 3.0, 1.0),
+    };
+  }
+
+  function scaleRgbChroma(rgb, factor) {
+    if (Math.abs(factor - 1) < 0.005) return rgb;
+    const lum = Math.round(0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]);
+    const gray = [lum, lum, lum];
+    return [
+      Math.max(0, Math.min(255, Math.round(gray[0] + (rgb[0] - gray[0]) * factor))),
+      Math.max(0, Math.min(255, Math.round(gray[1] + (rgb[1] - gray[1]) * factor))),
+      Math.max(0, Math.min(255, Math.round(gray[2] + (rgb[2] - gray[2]) * factor))),
+    ];
   }
 
   function shiftContrastTone(baseL, isDark, role, contrastLevel) {
@@ -233,70 +253,75 @@
     return contrastRatio(lightOpt, bgRgb) >= contrastRatio(darkOpt, bgRgb) ? lightOpt : darkOpt;
   }
 
-  function buildDirectLinearTheme(seedRgb, is2026, contrastLevel) {
+  function buildDirectLinearTheme(seedRgb, is2026, tuning) {
     const BLACK = [0, 0, 0];
     const WHITE = [255, 255, 255];
-    const c = contrastLevel || 0;
+    const c = (tuning && tuning.contrastLevel) || 0;
+    const vib = tuning && typeof tuning.vibrancyLevel === "number" ? tuning.vibrancyLevel : 1;
+    const tint = tuning && typeof tuning.tintLevel === "number" ? tuning.tintLevel : 1;
+    const accentRgb = scaleRgbChroma(seedRgb, vib);
+    const surfRgb = scaleRgbChroma(seedRgb, tint);
+
     const surfShift = c * 0.04;
     const minPrimaryContrast = Math.max(4.0, 4.8 + c * 2.4);
     const minTextContrast = Math.max(5.5, 8.0 + c * 3.0);
     const minOutlineContrast = Math.max(2.2, 3.0 + c * 1.4);
     const minBorderContrast = Math.max(1.25, 1.45 + c * 0.45);
 
-    const lSurf = mixRgb(seedRgb, WHITE, Math.max(0.84, Math.min(0.97, (is2026 ? 0.90 : 0.93) + surfShift)));
-    const lSurfCont = mixRgb(seedRgb, WHITE, Math.max(0.76, Math.min(0.94, (is2026 ? 0.83 : 0.86) + surfShift * 0.7)));
-    const lSurfHigh = mixRgb(seedRgb, WHITE, Math.max(0.70, Math.min(0.91, (is2026 ? 0.78 : 0.82) + surfShift * 0.6)));
-    const lOnSurf = ensureContrastOnBg(mixRgb(seedRgb, BLACK, c > 0 ? 0.84 + 0.14 * c : 0.84 + 0.14 * c), lSurf, BLACK, minTextContrast);
-    const lPrim = ensureContrastOnBg(seedRgb, lSurf, BLACK, minPrimaryContrast);
-    const lPrimCont = ensureContrastOnBg(mixRgb(seedRgb, WHITE, is2026 ? 0.60 : 0.68), BLACK, WHITE, 7.2);
-    const lSec = ensureContrastOnBg(mixRgb(seedRgb, BLACK, 0.25), lSurf, BLACK, minPrimaryContrast);
-    const lSecCont = ensureContrastOnBg(mixRgb(seedRgb, WHITE, is2026 ? 0.66 : 0.73), BLACK, WHITE, 7.2);
-    const lTert = ensureContrastOnBg(mixRgb(seedRgb, BLACK, 0.35), lSurf, BLACK, minPrimaryContrast);
-    const lTertCont = ensureContrastOnBg(mixRgb(seedRgb, WHITE, is2026 ? 0.72 : 0.78), BLACK, WHITE, 7.2);
-    const lInvSurf = mixRgb(seedRgb, BLACK, 0.84);
+    const lSurf = mixRgb(surfRgb, WHITE, Math.max(0.84, Math.min(0.97, (is2026 ? 0.90 : 0.93) + surfShift)));
+    const lSurfCont = mixRgb(surfRgb, WHITE, Math.max(0.76, Math.min(0.94, (is2026 ? 0.83 : 0.86) + surfShift * 0.7)));
+    const lSurfHigh = mixRgb(surfRgb, WHITE, Math.max(0.70, Math.min(0.91, (is2026 ? 0.78 : 0.82) + surfShift * 0.6)));
+    const lOnSurf = ensureContrastOnBg(mixRgb(surfRgb, BLACK, 0.84 + 0.14 * c), lSurf, BLACK, minTextContrast);
+    const lPrim = ensureContrastOnBg(accentRgb, lSurf, BLACK, minPrimaryContrast);
+    const lPrimCont = ensureContrastOnBg(mixRgb(accentRgb, WHITE, is2026 ? 0.60 : 0.68), BLACK, WHITE, 7.2);
+    const lSec = ensureContrastOnBg(mixRgb(accentRgb, BLACK, 0.25), lSurf, BLACK, minPrimaryContrast);
+    const lSecCont = ensureContrastOnBg(mixRgb(accentRgb, WHITE, is2026 ? 0.66 : 0.73), BLACK, WHITE, 7.2);
+    const lTert = ensureContrastOnBg(mixRgb(accentRgb, BLACK, 0.35), lSurf, BLACK, minPrimaryContrast);
+    const lTertCont = ensureContrastOnBg(mixRgb(accentRgb, WHITE, is2026 ? 0.72 : 0.78), BLACK, WHITE, 7.2);
+    const lInvSurf = mixRgb(surfRgb, BLACK, 0.84);
 
-    const dSurf = mixRgb(seedRgb, BLACK, Math.max(0.78, Math.min(0.95, (is2026 ? 0.84 : 0.88) + surfShift)));
-    const dSurfCont = mixRgb(seedRgb, BLACK, Math.max(0.70, Math.min(0.91, (is2026 ? 0.77 : 0.81) + surfShift * 0.7)));
-    const dSurfHigh = mixRgb(seedRgb, BLACK, Math.max(0.64, Math.min(0.88, (is2026 ? 0.72 : 0.76) + surfShift * 0.6)));
-    const dOnSurf = ensureContrastOnBg(mixRgb(seedRgb, WHITE, 0.86 + 0.12 * c), dSurf, WHITE, minTextContrast);
-    const dPrim = ensureContrastOnBg(seedRgb, dSurf, WHITE, minPrimaryContrast);
-    const dPrimCont = ensureContrastOnBg(mixRgb(seedRgb, BLACK, is2026 ? 0.45 : 0.55), WHITE, BLACK, 7.2);
-    const dSec = ensureContrastOnBg(mixRgb(seedRgb, WHITE, 0.32), dSurf, WHITE, minPrimaryContrast);
-    const dSecCont = ensureContrastOnBg(mixRgb(seedRgb, BLACK, is2026 ? 0.48 : 0.56), WHITE, BLACK, 7.2);
-    const dTert = ensureContrastOnBg(mixRgb(seedRgb, WHITE, 0.48), dSurf, WHITE, minPrimaryContrast);
-    const dTertCont = ensureContrastOnBg(mixRgb(seedRgb, BLACK, is2026 ? 0.52 : 0.60), WHITE, BLACK, 7.2);
-    const dInvSurf = mixRgb(seedRgb, WHITE, 0.88);
+    const dSurf = mixRgb(surfRgb, BLACK, Math.max(0.78, Math.min(0.95, (is2026 ? 0.84 : 0.88) + surfShift)));
+    const dSurfCont = mixRgb(surfRgb, BLACK, Math.max(0.70, Math.min(0.91, (is2026 ? 0.77 : 0.81) + surfShift * 0.7)));
+    const dSurfHigh = mixRgb(surfRgb, BLACK, Math.max(0.64, Math.min(0.88, (is2026 ? 0.72 : 0.76) + surfShift * 0.6)));
+    const dOnSurf = ensureContrastOnBg(mixRgb(surfRgb, WHITE, 0.86 + 0.12 * c), dSurf, WHITE, minTextContrast);
+    const dPrim = ensureContrastOnBg(accentRgb, dSurf, WHITE, minPrimaryContrast);
+    const dPrimCont = ensureContrastOnBg(mixRgb(accentRgb, BLACK, is2026 ? 0.45 : 0.55), WHITE, BLACK, 7.2);
+    const dSec = ensureContrastOnBg(mixRgb(accentRgb, WHITE, 0.32), dSurf, WHITE, minPrimaryContrast);
+    const dSecCont = ensureContrastOnBg(mixRgb(accentRgb, BLACK, is2026 ? 0.48 : 0.56), WHITE, BLACK, 7.2);
+    const dTert = ensureContrastOnBg(mixRgb(accentRgb, WHITE, 0.48), dSurf, WHITE, minPrimaryContrast);
+    const dTertCont = ensureContrastOnBg(mixRgb(accentRgb, BLACK, is2026 ? 0.52 : 0.60), WHITE, BLACK, 7.2);
+    const dInvSurf = mixRgb(surfRgb, WHITE, 0.88);
 
     return {
       light: {
         surface: rgbTupleToHex(lSurf),
-        surfaceDim: rgbTupleToHex(mixRgb(seedRgb, WHITE, is2026 ? 0.78 : 0.82)),
-        surfaceBright: rgbTupleToHex(mixRgb(seedRgb, WHITE, is2026 ? 0.93 : 0.96)),
+        surfaceDim: rgbTupleToHex(mixRgb(surfRgb, WHITE, is2026 ? 0.78 : 0.82)),
+        surfaceBright: rgbTupleToHex(mixRgb(surfRgb, WHITE, is2026 ? 0.93 : 0.96)),
         surfaceContainerLowest: "#FFFFFF",
-        surfaceContainerLow: rgbTupleToHex(mixRgb(seedRgb, WHITE, is2026 ? 0.87 : 0.90)),
+        surfaceContainerLow: rgbTupleToHex(mixRgb(surfRgb, WHITE, is2026 ? 0.87 : 0.90)),
         surfaceContainer: rgbTupleToHex(lSurfCont),
         surfaceContainerHigh: rgbTupleToHex(lSurfHigh),
-        surfaceContainerHighest: rgbTupleToHex(mixRgb(seedRgb, WHITE, is2026 ? 0.73 : 0.77)),
-        surfaceVariant: rgbTupleToHex(mixRgb(seedRgb, WHITE, is2026 ? 0.72 : 0.76)),
+        surfaceContainerHighest: rgbTupleToHex(mixRgb(surfRgb, WHITE, is2026 ? 0.73 : 0.77)),
+        surfaceVariant: rgbTupleToHex(mixRgb(surfRgb, WHITE, is2026 ? 0.72 : 0.76)),
         onSurface: rgbTupleToHex(lOnSurf),
-        onSurfaceVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, BLACK, 0.58 + 0.20 * c), lSurfHigh, BLACK, Math.max(4.0, 4.8 + 1.8 * c))),
+        onSurfaceVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, BLACK, 0.58 + 0.20 * c), lSurfHigh, BLACK, Math.max(4.0, 4.8 + 1.8 * c))),
         primary: rgbTupleToHex(lPrim),
-        onPrimary: rgbTupleToHex(pickReadableText(lPrim, seedRgb, 7.0)),
+        onPrimary: rgbTupleToHex(pickReadableText(lPrim, accentRgb, 7.0)),
         primaryContainer: rgbTupleToHex(lPrimCont),
-        onPrimaryContainer: rgbTupleToHex(pickReadableText(lPrimCont, seedRgb, 7.0)),
+        onPrimaryContainer: rgbTupleToHex(pickReadableText(lPrimCont, accentRgb, 7.0)),
         secondary: rgbTupleToHex(lSec),
-        onSecondary: rgbTupleToHex(pickReadableText(lSec, seedRgb, 7.0)),
+        onSecondary: rgbTupleToHex(pickReadableText(lSec, accentRgb, 7.0)),
         secondaryContainer: rgbTupleToHex(lSecCont),
-        onSecondaryContainer: rgbTupleToHex(pickReadableText(lSecCont, seedRgb, 7.0)),
+        onSecondaryContainer: rgbTupleToHex(pickReadableText(lSecCont, accentRgb, 7.0)),
         tertiary: rgbTupleToHex(lTert),
-        onTertiary: rgbTupleToHex(pickReadableText(lTert, seedRgb, 7.0)),
+        onTertiary: rgbTupleToHex(pickReadableText(lTert, accentRgb, 7.0)),
         tertiaryContainer: rgbTupleToHex(lTertCont),
-        onTertiaryContainer: rgbTupleToHex(pickReadableText(lTertCont, seedRgb, 7.0)),
-        outline: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, BLACK, 0.35 + 0.25 * c), lSurf, BLACK, minOutlineContrast)),
-        outlineVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, WHITE, is2026 ? 0.62 : 0.68), lSurfCont, BLACK, minBorderContrast)),
+        onTertiaryContainer: rgbTupleToHex(pickReadableText(lTertCont, accentRgb, 7.0)),
+        outline: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, BLACK, 0.35 + 0.25 * c), lSurf, BLACK, minOutlineContrast)),
+        outlineVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, WHITE, is2026 ? 0.62 : 0.68), lSurfCont, BLACK, minBorderContrast)),
         inverseSurface: rgbTupleToHex(lInvSurf),
-        inverseOnSurface: rgbTupleToHex(pickReadableText(lInvSurf, seedRgb, 7.0)),
-        inversePrimary: rgbTupleToHex(ensureContrastOnBg(seedRgb, lInvSurf, WHITE, 4.5)),
+        inverseOnSurface: rgbTupleToHex(pickReadableText(lInvSurf, surfRgb, 7.0)),
+        inversePrimary: rgbTupleToHex(ensureContrastOnBg(accentRgb, lInvSurf, WHITE, 4.5)),
         error: "#BA1A1A",
         onError: "#FFFFFF",
         errorContainer: "#FFDAD6",
@@ -304,38 +329,40 @@
       },
       dark: {
         surface: rgbTupleToHex(dSurf),
-        surfaceDim: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.88 : 0.91)),
-        surfaceBright: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.70 : 0.75)),
-        surfaceContainerLowest: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.90 : 0.93)),
-        surfaceContainerLow: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.82 : 0.86)),
+        surfaceDim: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.88 : 0.91)),
+        surfaceBright: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.70 : 0.75)),
+        surfaceContainerLowest: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.90 : 0.93)),
+        surfaceContainerLow: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.82 : 0.86)),
         surfaceContainer: rgbTupleToHex(dSurfCont),
         surfaceContainerHigh: rgbTupleToHex(dSurfHigh),
-        surfaceContainerHighest: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.66 : 0.71)),
-        surfaceVariant: rgbTupleToHex(mixRgb(seedRgb, BLACK, is2026 ? 0.62 : 0.68)),
+        surfaceContainerHighest: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.66 : 0.71)),
+        surfaceVariant: rgbTupleToHex(mixRgb(surfRgb, BLACK, is2026 ? 0.62 : 0.68)),
         onSurface: rgbTupleToHex(dOnSurf),
-        onSurfaceVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, WHITE, 0.65 + 0.20 * c), dSurfHigh, WHITE, Math.max(4.0, 4.8 + 1.8 * c))),
+        onSurfaceVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, WHITE, 0.65 + 0.20 * c), dSurfHigh, WHITE, Math.max(4.0, 4.8 + 1.8 * c))),
         primary: rgbTupleToHex(dPrim),
-        onPrimary: rgbTupleToHex(pickReadableText(dPrim, seedRgb, 7.0)),
+        onPrimary: rgbTupleToHex(pickReadableText(dPrim, accentRgb, 7.0)),
         primaryContainer: rgbTupleToHex(dPrimCont),
-        onPrimaryContainer: rgbTupleToHex(pickReadableText(dPrimCont, seedRgb, 7.0)),
+        onPrimaryContainer: rgbTupleToHex(pickReadableText(dPrimCont, accentRgb, 7.0)),
         secondary: rgbTupleToHex(dSec),
-        onSecondary: rgbTupleToHex(pickReadableText(dSec, seedRgb, 7.0)),
+        onSecondary: rgbTupleToHex(pickReadableText(dSec, accentRgb, 7.0)),
         secondaryContainer: rgbTupleToHex(dSecCont),
-        onSecondaryContainer: rgbTupleToHex(pickReadableText(dSecCont, seedRgb, 7.0)),
+        onSecondaryContainer: rgbTupleToHex(pickReadableText(dSecCont, accentRgb, 7.0)),
         tertiary: rgbTupleToHex(dTert),
-        onTertiary: rgbTupleToHex(pickReadableText(dTert, seedRgb, 7.0)),
+        onTertiary: rgbTupleToHex(pickReadableText(dTert, accentRgb, 7.0)),
         tertiaryContainer: rgbTupleToHex(dTertCont),
-        onTertiaryContainer: rgbTupleToHex(pickReadableText(dTertCont, seedRgb, 7.0)),
-        outline: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, WHITE, 0.30 + 0.25 * c), dSurf, WHITE, minOutlineContrast)),
-        outlineVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(seedRgb, BLACK, is2026 ? 0.52 : 0.58), dSurfCont, WHITE, minBorderContrast)),
+        onTertiaryContainer: rgbTupleToHex(pickReadableText(dTertCont, accentRgb, 7.0)),
+        outline: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, WHITE, 0.30 + 0.25 * c), dSurf, WHITE, minOutlineContrast)),
+        outlineVariant: rgbTupleToHex(ensureContrastOnBg(mixRgb(surfRgb, BLACK, is2026 ? 0.52 : 0.58), dSurfCont, WHITE, minBorderContrast)),
         inverseSurface: rgbTupleToHex(dInvSurf),
-        inverseOnSurface: rgbTupleToHex(pickReadableText(dInvSurf, seedRgb, 7.0)),
-        inversePrimary: rgbTupleToHex(ensureContrastOnBg(seedRgb, dInvSurf, BLACK, 4.5)),
+        inverseOnSurface: rgbTupleToHex(pickReadableText(dInvSurf, surfRgb, 7.0)),
+        inversePrimary: rgbTupleToHex(ensureContrastOnBg(accentRgb, dInvSurf, BLACK, 4.5)),
         error: "#FFB4AB",
         onError: "#690005",
         errorContainer: "#93000A",
         onErrorContainer: "#FFDAD6",
       },
+      _accentRgb: accentRgb,
+      _surfRgb: surfRgb,
     };
   }
 
@@ -345,24 +372,29 @@
     const is2026 = era.includes("2026") || scheme === "monet_2026";
     const isMonochrome = scheme === "monochrome";
     const isDirect = scheme === "direct";
-    const contrastLevel = clampContrast(options && options.contrastLevel);
+    const tuning = readTuningOptions(options);
+    const { contrastLevel, vibrancyLevel, tintLevel } = tuning;
 
     const [r, g, b] = hexToRgb(seedHex || "#814F70");
     const tones = [0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000];
     if (isDirect) {
       const seedRgb = [r, g, b];
-      const directRes = buildDirectLinearTheme(seedRgb, is2026, contrastLevel);
+      const directRes = buildDirectLinearTheme(seedRgb, is2026, tuning);
+      const aRgb = directRes._accentRgb;
+      const nRgb = directRes._surfRgb;
+      delete directRes._accentRgb;
+      delete directRes._surfRgb;
+      const mixStep = (base, t) => rgbTupleToHex(
+        t <= 500 ? mixRgb([0, 0, 0], base, t / 500) : mixRgb(base, [255, 255, 255], (t - 500) / 500)
+      );
       tones.forEach((t) => {
-        const hexStep = rgbTupleToHex(
-          t <= 500
-            ? mixRgb([0, 0, 0], seedRgb, t / 500)
-            : mixRgb(seedRgb, [255, 255, 255], (t - 500) / 500)
-        );
-        directRes[`a1_${t}`] = hexStep;
-        directRes[`a2_${t}`] = hexStep;
-        directRes[`a3_${t}`] = hexStep;
-        directRes[`n1_${t}`] = hexStep;
-        directRes[`n2_${t}`] = hexStep;
+        const aHex = mixStep(aRgb, t);
+        const nHex = mixStep(nRgb, t);
+        directRes[`a1_${t}`] = aHex;
+        directRes[`a2_${t}`] = aHex;
+        directRes[`a3_${t}`] = aHex;
+        directRes[`n1_${t}`] = nHex;
+        directRes[`n2_${t}`] = nHex;
       });
       return directRes;
     }
@@ -538,6 +570,15 @@
       }
     }
 
+    // Apply Vibrancy (accent chroma multiplier) & Surface Tint (neutral background chroma multiplier)
+    if (!isMonochrome) {
+      a1_a *= vibrancyLevel; a1_b *= vibrancyLevel;
+      a2_a *= vibrancyLevel; a2_b *= vibrancyLevel;
+      a3_a *= vibrancyLevel; a3_b *= vibrancyLevel;
+      n1_a *= tintLevel; n1_b *= tintLevel;
+      n2_a *= tintLevel; n2_b *= tintLevel;
+    }
+
     const mapTones = (t) => t === 50 ? 5 : t / 10;
 
     const toneShift = (L, isDark, role, aVal, bVal) =>
@@ -656,5 +697,6 @@
   global.MaterialColor = {
     generateM3Palette,
     extractDominantColor,
+    readTuningOptions,
   };
 })(typeof window !== "undefined" ? window : globalThis);

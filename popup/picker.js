@@ -51,12 +51,12 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   applyBtn.addEventListener("click", () => {
-    browser.storage.local.get(["schemeStyle", "monetEra", "themeMode", "contrastLevel"], (res) => {
+    browser.storage.local.get(["schemeStyle", "monetEra", "themeMode", "contrastLevel", "vibrancyLevel", "tintLevel"], (res) => {
       const scheme = (res && res.schemeStyle) || "rainbow";
       const era = (res && res.monetEra) || "2021";
       const themeMode = (res && res.themeMode) || "dark";
-      const contrastLevel = res && typeof res.contrastLevel === "number" ? res.contrastLevel : 0;
-      const palette = MaterialColor.generateM3Palette(currentHex, scheme, era, { contrastLevel });
+      const tuning = MaterialColor.readTuningOptions(res);
+      const palette = MaterialColor.generateM3Palette(currentHex, scheme, era, tuning);
       browser.runtime.sendMessage({
         type: "UPDATE_PALETTE",
         seedColor: currentHex,
@@ -64,7 +64,9 @@ document.addEventListener("DOMContentLoaded", () => {
         schemeStyle: scheme,
         monetEra: era,
         themeMode: themeMode,
-        contrastLevel: contrastLevel,
+        contrastLevel: tuning.contrastLevel,
+        vibrancyLevel: tuning.vibrancyLevel,
+        tintLevel: tuning.tintLevel,
         palette: palette,
       }).then(() => {
         statusMsg.style.display = "flex";

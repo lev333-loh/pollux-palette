@@ -28,6 +28,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const contrastSlider = document.getElementById("contrastSlider");
   const contrastValueBadge = document.getElementById("contrastValueBadge");
   const contrastPresets = document.getElementById("contrastPresets");
+  const vibrancySlider = document.getElementById("vibrancySlider");
+  const vibrancyValueBadge = document.getElementById("vibrancyValueBadge");
+  const vibrancyPresets = document.getElementById("vibrancyPresets");
+  const tintSlider = document.getElementById("tintSlider");
+  const tintValueBadge = document.getElementById("tintValueBadge");
+  const tintPresets = document.getElementById("tintPresets");
   const addPresetChip = document.getElementById("addPresetChip");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   const themeTogglePaths = document.querySelectorAll(".theme-toggle-path");
@@ -53,7 +59,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentEra = "2021";
   let currentThemeMode = "dark";
   let currentEditModeStyle = "canon";
-  let currentContrast = 0;
+  let currentTuning = { contrastLevel: 0, vibrancyLevel: 1, tintLevel: 1 };
   let isPluginEnabled = true;
   let customPresets = [];
 
@@ -503,32 +509,86 @@ document.addEventListener("DOMContentLoaded", () => {
     root.style.setProperty("--p-outline-variant", p.outlineVariant || (mode === "light" ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.12)"));
   }
 
-  function formatContrastLabel(val) {
-    const rounded = Math.round(val * 10) / 10;
-    const prefix = rounded > 0 ? `+${rounded.toFixed(1)}` : rounded.toFixed(1);
-    if (Math.abs(rounded) < 0.05) return `Standard · 0.0`;
-    if (rounded >= 0.9) return `High · ${prefix}`;
-    if (rounded >= 0.4) return `Medium · ${prefix}`;
-    if (rounded < 0) return `Soft · ${prefix}`;
-    return prefix;
-  }
+  const TUNING_CONTROLS = [
+    {
+      key: "contrastLevel",
+      min: -0.5,
+      max: 1.0,
+      defaultVal: 0,
+      slider: contrastSlider,
+      badge: contrastValueBadge,
+      presets: contrastPresets,
+      format(val) {
+        const prefix = val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1);
+        if (Math.abs(val) < 0.05) return "Standard · 0.0";
+        if (val >= 0.9) return `High · ${prefix}`;
+        if (val >= 0.4) return `Medium · ${prefix}`;
+        if (val < 0) return `Soft · ${prefix}`;
+        return prefix;
+      },
+    },
+    {
+      key: "vibrancyLevel",
+      min: 0.0,
+      max: 2.0,
+      defaultVal: 1.0,
+      slider: vibrancySlider,
+      badge: vibrancyValueBadge,
+      presets: vibrancyPresets,
+      format(val) {
+        const tag = `${val.toFixed(1)}×`;
+        if (Math.abs(val - 1.0) < 0.05) return `Standard · ${tag}`;
+        if (val <= 0.05) return `Gray · ${tag}`;
+        if (val <= 0.6) return `Muted · ${tag}`;
+        if (val >= 1.95) return `Max · ${tag}`;
+        if (val >= 1.4) return `Vivid · ${tag}`;
+        return tag;
+      },
+    },
+    {
+      key: "tintLevel",
+      min: 0.0,
+      max: 3.0,
+      defaultVal: 1.0,
+      slider: tintSlider,
+      badge: tintValueBadge,
+      presets: tintPresets,
+      format(val) {
+        const tag = `${val.toFixed(1)}×`;
+        if (Math.abs(val - 1.0) < 0.05) return `Standard · ${tag}`;
+        if (val <= 0.05) return `Clean · ${tag}`;
+        if (val >= 2.8) return `Deep · ${tag}`;
+        if (val >= 1.8) return `Rich · ${tag}`;
+        return tag;
+      },
+    },
+  ];
 
-  function updateContrastUI(val) {
-    const num = Number(val);
-    currentContrast = Number.isFinite(num) ? Math.max(-0.5, Math.min(1.0, Math.round(num * 10) / 10)) : 0;
-    if (contrastSlider) {
-      contrastSlider.value = String(currentContrast);
-      const pct = ((currentContrast - (-0.5)) / 1.5) * 100;
-      contrastSlider.style.setProperty("--slider-pct", `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+  function updateTuningUI(patch) {
+    if (patch) {
+      for (const ctrl of TUNING_CONTROLS) {
+        if (typeof patch[ctrl.key] === "number" && Number.isFinite(patch[ctrl.key])) {
+          const rounded = Math.round(patch[ctrl.key] * 10) / 10;
+          currentTuning[ctrl.key] = Math.max(ctrl.min, Math.min(ctrl.max, rounded));
+        }
+      }
     }
-    if (contrastValueBadge) {
-      contrastValueBadge.textContent = formatContrastLabel(currentContrast);
-    }
-    if (contrastPresets) {
-      contrastPresets.querySelectorAll(".contrast-chip").forEach((chip) => {
-        const chipVal = parseFloat(chip.getAttribute("data-contrast"));
-        chip.classList.toggle("active", Math.abs(chipVal - currentContrast) < 0.05);
-      });
+    for (const ctrl of TUNING_CONTROLS) {
+      const val = currentTuning[ctrl.key];
+      if (ctrl.slider) {
+        ctrl.slider.value = String(val);
+        const pct = ((val - ctrl.min) / (ctrl.max - ctrl.min)) * 100;
+        ctrl.slider.style.setProperty("--slider-pct", `${Math.max(0, Math.min(100, pct)).toFixed(1)}%`);
+      }
+      if (ctrl.badge) {
+        ctrl.badge.textContent = ctrl.format(val);
+      }
+      if (ctrl.presets) {
+        ctrl.presets.querySelectorAll(".tuning-chip, .contrast-chip").forEach((chip) => {
+          const chipVal = parseFloat(chip.getAttribute("data-value") ?? chip.getAttribute("data-contrast"));
+          chip.classList.toggle("active", Number.isFinite(chipVal) && Math.abs(chipVal - val) < 0.05);
+        });
+      }
     }
   }
 
@@ -554,7 +614,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Load current settings
   browser.storage.local.get(
-    ["seedColor", "presetName", "schemeStyle", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", "customPresets", "contrastLevel"],
+    ["seedColor", "presetName", "schemeStyle", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", "customPresets", "contrastLevel", "vibrancyLevel", "tintLevel"],
     (res) => {
       currentSeed = res.seedColor || "#814F70";
       currentPreset = res.presetName || "sakura";
@@ -571,20 +631,18 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       currentEra = res.monetEra || "2021";
       currentThemeMode = res.themeMode || "dark";
-      currentContrast = typeof res.contrastLevel === "number" ? res.contrastLevel : 0;
+      currentTuning = MaterialColor.readTuningOptions(res);
       customPresets = Array.isArray(res.customPresets) ? res.customPresets : [];
       updatePowerUI(res.pluginEnabled !== false);
       updateEditModeUI(res.editModeStyle || "canon");
       updateSchemeUI(currentScheme);
       updateEraUI(currentEra);
       updateThemeUI(currentThemeMode);
-      updateContrastUI(currentContrast);
+      updateTuningUI(currentTuning);
       renderCustomPresets(null);
       updateActiveUI(currentSeed, currentPreset);
 
-      const initialPalette = MaterialColor.generateM3Palette(currentSeed, currentScheme, currentEra, {
-        contrastLevel: currentContrast,
-      });
+      const initialPalette = MaterialColor.generateM3Palette(currentSeed, currentScheme, currentEra, currentTuning);
       applyMonetThemeToPopup(initialPalette, currentThemeMode);
 
       // Initial draw of color wheel
@@ -636,7 +694,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  function applySeed(hex, presetName, scheme, era, mode, contrast, uiOpts) {
+  function applySeed(hex, presetName, scheme, era, mode, tuningPatch, uiOpts) {
     const live = Boolean(uiOpts && uiOpts.live);
     currentSeed = hex;
     currentPreset = presetName;
@@ -648,8 +706,10 @@ document.addEventListener("DOMContentLoaded", () => {
       currentThemeMode = mode;
       updateThemeUI(currentThemeMode);
     }
-    if (typeof contrast === "number") {
-      updateContrastUI(contrast);
+    if (typeof tuningPatch === "number") {
+      updateTuningUI({ contrastLevel: tuningPatch });
+    } else if (tuningPatch && typeof tuningPatch === "object") {
+      updateTuningUI(tuningPatch);
     }
     if (!live) {
       updateEraUI(currentEra);
@@ -657,9 +717,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     updateActiveUI(hex, presetName, uiOpts);
-    const palette = MaterialColor.generateM3Palette(hex, currentScheme, currentEra, {
-      contrastLevel: currentContrast,
-    });
+    const palette = MaterialColor.generateM3Palette(hex, currentScheme, currentEra, currentTuning);
     applyMonetThemeToPopup(palette, currentThemeMode);
 
     sendPaletteUpdate(
@@ -670,7 +728,9 @@ document.addEventListener("DOMContentLoaded", () => {
         schemeStyle: currentScheme,
         monetEra: currentEra,
         themeMode: currentThemeMode,
-        contrastLevel: currentContrast,
+        contrastLevel: currentTuning.contrastLevel,
+        vibrancyLevel: currentTuning.vibrancyLevel,
+        tintLevel: currentTuning.tintLevel,
         livePreview: live,
         palette: palette,
       },
@@ -707,36 +767,52 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (resetTuningBtn) {
     resetTuningBtn.addEventListener("click", () => {
-      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, 0);
+      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, {
+        contrastLevel: 0,
+        vibrancyLevel: 1,
+        tintLevel: 1,
+      });
     });
   }
 
-  bindLiveRange(
-    contrastSlider,
-    () => { updateContrastUI(parseFloat(contrastSlider.value)); },
-    () => {
-      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, parseFloat(contrastSlider.value), {
-        live: true,
-        skipSync: true,
-      });
-    },
-    () => {
-      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, parseFloat(contrastSlider.value), {
-        live: false,
-        skipSync: true,
+  for (const ctrl of TUNING_CONTROLS) {
+    bindLiveRange(
+      ctrl.slider,
+      () => { updateTuningUI({ [ctrl.key]: parseFloat(ctrl.slider.value) }); },
+      () => {
+        applySeed(
+          currentSeed,
+          currentPreset,
+          currentScheme,
+          currentEra,
+          null,
+          { [ctrl.key]: parseFloat(ctrl.slider.value) },
+          { live: true, skipSync: true }
+        );
+      },
+      () => {
+        applySeed(
+          currentSeed,
+          currentPreset,
+          currentScheme,
+          currentEra,
+          null,
+          { [ctrl.key]: parseFloat(ctrl.slider.value) },
+          { live: false, skipSync: true }
+        );
+      }
+    );
+
+    if (ctrl.presets) {
+      ctrl.presets.addEventListener("click", (e) => {
+        const chip = e.target.closest(".tuning-chip, .contrast-chip");
+        if (!chip) return;
+        const val = parseFloat(chip.getAttribute("data-value") ?? chip.getAttribute("data-contrast"));
+        if (Number.isFinite(val)) {
+          applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, { [ctrl.key]: val });
+        }
       });
     }
-  );
-
-  if (contrastPresets) {
-    contrastPresets.addEventListener("click", (e) => {
-      const chip = e.target.closest(".contrast-chip");
-      if (!chip) return;
-      const val = parseFloat(chip.getAttribute("data-contrast"));
-      if (Number.isFinite(val)) {
-        applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, val);
-      }
-    });
   }
 
   if (schemeTrigger && schemeMenu) {
