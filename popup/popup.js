@@ -34,6 +34,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const tintSlider = document.getElementById("tintSlider");
   const tintValueBadge = document.getElementById("tintValueBadge");
   const tintPresets = document.getElementById("tintPresets");
+  const amoledToggle = document.getElementById("amoledToggle");
+  const langContainer = document.getElementById("langContainer");
+  const langTrigger = document.getElementById("langTrigger");
+  const langTriggerLabel = document.getElementById("langTriggerLabel");
+  const langMenu = document.getElementById("langMenu");
   const addPresetChip = document.getElementById("addPresetChip");
   const themeToggleBtn = document.getElementById("themeToggleBtn");
   const themeTogglePaths = document.querySelectorAll(".theme-toggle-path");
@@ -59,7 +64,8 @@ document.addEventListener("DOMContentLoaded", () => {
   let currentEra = "2021";
   let currentThemeMode = "dark";
   let currentEditModeStyle = "canon";
-  let currentTuning = { contrastLevel: 0, vibrancyLevel: 1, tintLevel: 1 };
+  let currentLang = "en";
+  let currentTuning = { contrastLevel: 0, vibrancyLevel: 1, tintLevel: 1, amoledMode: false };
   let isPluginEnabled = true;
   let customPresets = [];
 
@@ -395,14 +401,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function tr(key, fallback) {
+    return window.PolluxI18n ? window.PolluxI18n.t(currentLang, key) : (fallback || key);
+  }
+
   function updatePowerUI(enabled) {
     isPluginEnabled = enabled !== false;
     if (powerToggleBtn) {
       powerToggleBtn.classList.toggle("active", isPluginEnabled);
       powerToggleBtn.setAttribute("aria-pressed", isPluginEnabled ? "true" : "false");
-      powerToggleBtn.title = isPluginEnabled
-        ? "Плагін увімкнено — натисни, щоб вимкнути і оновити Gemini"
-        : "Плагін вимкнено — натисни, щоб увімкнути і оновити Gemini";
+      powerToggleBtn.title = tr(isPluginEnabled ? "power_on_title" : "power_off_title");
     }
     if (popupCard) {
       popupCard.classList.toggle("is-plugin-disabled", !isPluginEnabled);
@@ -444,7 +452,7 @@ document.addEventListener("DOMContentLoaded", () => {
       removeBtn.type = "button";
       removeBtn.className = "chip-remove";
       removeBtn.setAttribute("aria-label", `Remove ${hex}`);
-      removeBtn.title = "Видалити пресет";
+      removeBtn.title = tr("remove_preset_title", "Remove preset");
       removeBtn.setAttribute("data-remove-color", hex);
       removeBtn.appendChild(createSvgIcon(ICON_CLOSE));
 
@@ -520,10 +528,10 @@ document.addEventListener("DOMContentLoaded", () => {
       presets: contrastPresets,
       format(val) {
         const prefix = val > 0 ? `+${val.toFixed(1)}` : val.toFixed(1);
-        if (Math.abs(val) < 0.05) return "Standard · 0.0";
-        if (val >= 0.9) return `High · ${prefix}`;
-        if (val >= 0.4) return `Medium · ${prefix}`;
-        if (val < 0) return `Soft · ${prefix}`;
+        if (Math.abs(val) < 0.05) return `${tr("chip_standard", "Standard")} · 0.0`;
+        if (val >= 0.9) return `${tr("chip_high", "High")} · ${prefix}`;
+        if (val >= 0.4) return `${tr("chip_medium", "Medium")} · ${prefix}`;
+        if (val < 0) return `${tr("chip_soft", "Soft")} · ${prefix}`;
         return prefix;
       },
     },
@@ -537,11 +545,11 @@ document.addEventListener("DOMContentLoaded", () => {
       presets: vibrancyPresets,
       format(val) {
         const tag = `${val.toFixed(1)}×`;
-        if (Math.abs(val - 1.0) < 0.05) return `Standard · ${tag}`;
-        if (val <= 0.05) return `Gray · ${tag}`;
-        if (val <= 0.6) return `Muted · ${tag}`;
-        if (val >= 1.95) return `Max · ${tag}`;
-        if (val >= 1.4) return `Vivid · ${tag}`;
+        if (Math.abs(val - 1.0) < 0.05) return `${tr("chip_standard", "Standard")} · ${tag}`;
+        if (val <= 0.05) return `${tr("chip_gray", "Gray")} · ${tag}`;
+        if (val <= 0.6) return `${tr("chip_muted", "Muted")} · ${tag}`;
+        if (val >= 1.95) return `${tr("chip_max", "Max")} · ${tag}`;
+        if (val >= 1.4) return `${tr("chip_vivid", "Vivid")} · ${tag}`;
         return tag;
       },
     },
@@ -555,14 +563,21 @@ document.addEventListener("DOMContentLoaded", () => {
       presets: tintPresets,
       format(val) {
         const tag = `${val.toFixed(1)}×`;
-        if (Math.abs(val - 1.0) < 0.05) return `Standard · ${tag}`;
-        if (val <= 0.05) return `Clean · ${tag}`;
-        if (val >= 2.8) return `Deep · ${tag}`;
-        if (val >= 1.8) return `Rich · ${tag}`;
+        if (Math.abs(val - 1.0) < 0.05) return `${tr("chip_standard", "Standard")} · ${tag}`;
+        if (val <= 0.05) return `${tr("chip_clean", "Clean")} · ${tag}`;
+        if (val >= 2.8) return `${tr("chip_deep", "Deep")} · ${tag}`;
+        if (val >= 1.8) return `${tr("chip_rich", "Rich")} · ${tag}`;
         return tag;
       },
     },
   ];
+
+  function updateAmoledUI(enabled) {
+    currentTuning.amoledMode = Boolean(enabled);
+    if (amoledToggle) {
+      amoledToggle.setAttribute("aria-checked", currentTuning.amoledMode ? "true" : "false");
+    }
+  }
 
   function updateTuningUI(patch) {
     if (patch) {
@@ -572,7 +587,11 @@ document.addEventListener("DOMContentLoaded", () => {
           currentTuning[ctrl.key] = Math.max(ctrl.min, Math.min(ctrl.max, rounded));
         }
       }
+      if (typeof patch.amoledMode === "boolean") {
+        currentTuning.amoledMode = patch.amoledMode;
+      }
     }
+    updateAmoledUI(currentTuning.amoledMode);
     for (const ctrl of TUNING_CONTROLS) {
       const val = currentTuning[ctrl.key];
       if (ctrl.slider) {
@@ -592,9 +611,43 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
+  function setLangMenuOpen(open) {
+    if (!langMenu || !langTrigger) return;
+    langMenu.hidden = !open;
+    langTrigger.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
+  function applyLanguage(lang, persist) {
+    currentLang = window.PolluxI18n
+      ? window.PolluxI18n.applyTranslations(document, lang)
+      : "en";
+    if (langMenu) {
+      let activeLabel = "";
+      langMenu.querySelectorAll(".lang-option").forEach((opt) => {
+        const isMatch = opt.getAttribute("data-lang") === currentLang;
+        opt.classList.toggle("active", isMatch);
+        opt.setAttribute("aria-selected", isMatch ? "true" : "false");
+        if (isMatch) activeLabel = opt.textContent;
+      });
+      if (langTriggerLabel && activeLabel) {
+        langTriggerLabel.textContent = activeLabel;
+      }
+    }
+    updatePowerUI(isPluginEnabled);
+    updateThemeUI(currentThemeMode);
+    updateSchemeUI(currentScheme);
+    updateTuningUI(currentTuning);
+    renderCustomPresets(null);
+    updateActiveUI(currentSeed, currentPreset, { skipSync: true });
+    if (persist) {
+      browser.storage.local.set({ uiLang: currentLang });
+    }
+  }
+
   function showSettingsView(open) {
     if (!mainView || !settingsView) return;
     setSchemeMenuOpen(false);
+    setLangMenuOpen(false);
     mainView.hidden = open;
     settingsView.hidden = !open;
   }
@@ -603,9 +656,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentThemeMode = mode === "light" ? "light" : "dark";
     document.body.classList.toggle("light-mode", currentThemeMode === "light");
     const nextD = currentThemeMode === "light" ? ICON_DARK_MODE : ICON_LIGHT_MODE;
-    const nextTitle = currentThemeMode === "light"
-      ? "Переключити на темний режим"
-      : "Переключити на світлий режим";
+    const nextTitle = tr(currentThemeMode === "light" ? "theme_to_dark" : "theme_to_light");
     themeTogglePaths.forEach((el) => el.setAttribute("d", nextD));
     [themeToggleBtn, settingsThemeToggleBtn].forEach((btn) => {
       if (btn) btn.title = nextTitle;
@@ -614,7 +665,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Load current settings
   browser.storage.local.get(
-    ["seedColor", "presetName", "schemeStyle", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", "customPresets", "contrastLevel", "vibrancyLevel", "tintLevel"],
+    ["seedColor", "presetName", "schemeStyle", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", "customPresets", "contrastLevel", "vibrancyLevel", "tintLevel", "amoledMode", "uiLang"],
     (res) => {
       currentSeed = res.seedColor || "#814F70";
       currentPreset = res.presetName || "sakura";
@@ -633,14 +684,10 @@ document.addEventListener("DOMContentLoaded", () => {
       currentThemeMode = res.themeMode || "dark";
       currentTuning = MaterialColor.readTuningOptions(res);
       customPresets = Array.isArray(res.customPresets) ? res.customPresets : [];
-      updatePowerUI(res.pluginEnabled !== false);
+      isPluginEnabled = res.pluginEnabled !== false;
       updateEditModeUI(res.editModeStyle || "canon");
-      updateSchemeUI(currentScheme);
       updateEraUI(currentEra);
-      updateThemeUI(currentThemeMode);
-      updateTuningUI(currentTuning);
-      renderCustomPresets(null);
-      updateActiveUI(currentSeed, currentPreset);
+      applyLanguage(res.uiLang || "en", false);
 
       const initialPalette = MaterialColor.generateM3Palette(currentSeed, currentScheme, currentEra, currentTuning);
       applyMonetThemeToPopup(initialPalette, currentThemeMode);
@@ -731,6 +778,7 @@ document.addEventListener("DOMContentLoaded", () => {
         contrastLevel: currentTuning.contrastLevel,
         vibrancyLevel: currentTuning.vibrancyLevel,
         tintLevel: currentTuning.tintLevel,
+        amoledMode: currentTuning.amoledMode,
         livePreview: live,
         palette: palette,
       },
@@ -771,7 +819,39 @@ document.addEventListener("DOMContentLoaded", () => {
         contrastLevel: 0,
         vibrancyLevel: 1,
         tintLevel: 1,
+        amoledMode: false,
       });
+    });
+  }
+
+  if (amoledToggle) {
+    amoledToggle.addEventListener("click", () => {
+      applySeed(currentSeed, currentPreset, currentScheme, currentEra, null, {
+        amoledMode: !currentTuning.amoledMode,
+      });
+    });
+  }
+
+  if (langTrigger && langMenu) {
+    langTrigger.addEventListener("click", () => {
+      setLangMenuOpen(langMenu.hidden);
+    });
+    langMenu.addEventListener("click", (e) => {
+      const opt = e.target.closest(".lang-option");
+      if (!opt) return;
+      const lang = opt.getAttribute("data-lang");
+      setLangMenuOpen(false);
+      if (lang && lang !== currentLang) {
+        applyLanguage(lang, true);
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (langContainer && !langContainer.contains(e.target)) {
+        setLangMenuOpen(false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") setLangMenuOpen(false);
     });
   }
 

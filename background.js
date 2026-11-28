@@ -5,11 +5,11 @@
 "use strict";
 
 const DEFAULT_SEED = "#814F70"; // Sakura Monet default
-const TUNING_STORAGE_KEYS = ["contrastLevel", "vibrancyLevel", "tintLevel"];
+const TUNING_STORAGE_KEYS = ["contrastLevel", "vibrancyLevel", "tintLevel", "amoledMode"];
 
 browser.runtime.onInstalled.addListener(() => {
   browser.storage.local.get(
-    ["seedColor", "activePalette", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", ...TUNING_STORAGE_KEYS],
+    ["seedColor", "activePalette", "monetEra", "themeMode", "pluginEnabled", "editModeStyle", "uiLang", ...TUNING_STORAGE_KEYS],
     (res) => {
       const patch = {};
       const tuning = MaterialColor.readTuningOptions(res);
@@ -24,8 +24,10 @@ browser.runtime.onInstalled.addListener(() => {
       }
       if (typeof res.pluginEnabled !== "boolean") patch.pluginEnabled = true;
       if (!res.editModeStyle) patch.editModeStyle = "canon";
+      if (!res.uiLang) patch.uiLang = "en";
       for (const k of TUNING_STORAGE_KEYS) {
-        if (typeof res[k] !== "number") patch[k] = tuning[k];
+        const expectedType = k === "amoledMode" ? "boolean" : "number";
+        if (typeof res[k] !== expectedType) patch[k] = tuning[k];
       }
       if (Object.keys(patch).length) browser.storage.local.set(patch);
     }
@@ -70,6 +72,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       contrastLevel: tuning.contrastLevel,
       vibrancyLevel: tuning.vibrancyLevel,
       tintLevel: tuning.tintLevel,
+      amoledMode: tuning.amoledMode,
       activePalette: msg.palette,
     };
     if (msg.livePreview) {

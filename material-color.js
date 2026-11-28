@@ -93,7 +93,24 @@
       contrastLevel: clampRange(src.contrastLevel, -0.5, 1.0, 0),
       vibrancyLevel: clampRange(src.vibrancyLevel, 0.0, 2.0, 1.0),
       tintLevel: clampRange(src.tintLevel, 0.0, 3.0, 1.0),
+      amoledMode: Boolean(src.amoledMode),
     };
+  }
+
+  function applyAmoledDarkSurface(darkPalette, contrastLevel, nA, nB) {
+    if (!darkPalette) return;
+    const tone = (baseL, role) => toneToHex(shiftContrastTone(baseL, true, role, contrastLevel), nA, nB);
+    darkPalette.surface = "#000000";
+    darkPalette.surfaceDim = "#000000";
+    darkPalette.surfaceContainerLowest = "#000000";
+    darkPalette.surfaceContainerLow = tone(3, "container");
+    darkPalette.surfaceContainer = tone(6, "container");
+    darkPalette.surfaceContainerHigh = tone(10, "container");
+    darkPalette.surfaceContainerHighest = tone(14, "container");
+    darkPalette.surfaceBright = tone(18, "container");
+    darkPalette.surfaceVariant = tone(15, "container");
+    darkPalette.onSurface = tone(93, "onSurface");
+    darkPalette.outlineVariant = tone(24, "outlineVariant");
   }
 
   function scaleRgbChroma(rgb, factor) {
@@ -384,6 +401,10 @@
       const nRgb = directRes._surfRgb;
       delete directRes._accentRgb;
       delete directRes._surfRgb;
+      const nLab = xyzToLab(...rgbToXyz(nRgb[0], nRgb[1], nRgb[2]));
+      if (tuning.amoledMode) {
+        applyAmoledDarkSurface(directRes.dark, contrastLevel, nLab[1] * 0.25, nLab[2] * 0.25);
+      }
       const mixStep = (base, t) => rgbTupleToHex(
         t <= 500 ? mixRgb([0, 0, 0], base, t / 500) : mixRgb(base, [255, 255, 255], (t - 500) / 500)
       );
@@ -654,6 +675,10 @@
         onErrorContainer: "#FFDAD6",
       },
     };
+
+    if (tuning.amoledMode) {
+      applyAmoledDarkSurface(res.dark, contrastLevel, isMonochrome ? 0 : n1_a, isMonochrome ? 0 : n1_b);
+    }
 
     // Fill direct tonal steps a1_..., a2_..., n1_... for compatibility with content.js
     tones.forEach((t) => {

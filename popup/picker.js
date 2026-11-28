@@ -12,6 +12,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
   let currentHex = "#814F70";
 
+  if (browser.storage && browser.storage.local) {
+    browser.storage.local.get(["uiLang"], (res) => {
+      if (globalThis.PolluxI18n) PolluxI18n.applyTranslations(document, res && res.uiLang);
+    });
+    if (browser.storage.onChanged) {
+      browser.storage.onChanged.addListener((changes, area) => {
+        if (area === "local" && changes.uiLang && globalThis.PolluxI18n) {
+          PolluxI18n.applyTranslations(document, changes.uiLang.newValue);
+        }
+      });
+    }
+  }
+
   function processImageFile(file) {
     if (!file || !file.type.startsWith("image/")) return;
     const reader = new FileReader();
@@ -51,7 +64,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   applyBtn.addEventListener("click", () => {
-    browser.storage.local.get(["schemeStyle", "monetEra", "themeMode", "contrastLevel", "vibrancyLevel", "tintLevel"], (res) => {
+    browser.storage.local.get(["schemeStyle", "monetEra", "themeMode", "contrastLevel", "vibrancyLevel", "tintLevel", "amoledMode"], (res) => {
       const scheme = (res && res.schemeStyle) || "rainbow";
       const era = (res && res.monetEra) || "2021";
       const themeMode = (res && res.themeMode) || "dark";
@@ -67,6 +80,7 @@ document.addEventListener("DOMContentLoaded", () => {
         contrastLevel: tuning.contrastLevel,
         vibrancyLevel: tuning.vibrancyLevel,
         tintLevel: tuning.tintLevel,
+        amoledMode: tuning.amoledMode,
         palette: palette,
       }).then(() => {
         statusMsg.style.display = "flex";
