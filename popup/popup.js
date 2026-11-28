@@ -383,21 +383,22 @@ document.addEventListener("DOMContentLoaded", () => {
   function updateEraUI(era) {
     currentEra = era === "2026" ? "2026" : "2021";
     if (era2021Btn && era2026Btn) {
-      if (currentEra === "2026") {
-        era2026Btn.classList.add("active");
-        era2021Btn.classList.remove("active");
-      } else {
-        era2021Btn.classList.add("active");
-        era2026Btn.classList.remove("active");
-      }
+      const is2026 = currentEra === "2026";
+      era2021Btn.classList.toggle("active", !is2026);
+      era2026Btn.classList.toggle("active", is2026);
+      era2021Btn.setAttribute("aria-pressed", !is2026 ? "true" : "false");
+      era2026Btn.setAttribute("aria-pressed", is2026 ? "true" : "false");
     }
   }
 
   function updateEditModeUI(style) {
     currentEditModeStyle = style === "legacy" ? "legacy" : "canon";
     if (editCanonBtn && editLegacyBtn) {
-      editCanonBtn.classList.toggle("active", currentEditModeStyle === "canon");
-      editLegacyBtn.classList.toggle("active", currentEditModeStyle === "legacy");
+      const isLegacy = currentEditModeStyle === "legacy";
+      editCanonBtn.classList.toggle("active", !isLegacy);
+      editLegacyBtn.classList.toggle("active", isLegacy);
+      editCanonBtn.setAttribute("aria-pressed", !isLegacy ? "true" : "false");
+      editLegacyBtn.setAttribute("aria-pressed", isLegacy ? "true" : "false");
     }
   }
 
@@ -920,7 +921,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (eraControl) {
     eraControl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".era-btn");
+      const btn = e.target.closest(".seg-btn[data-era]");
       if (!btn) return;
       const selectedEra = btn.getAttribute("data-era");
       if (selectedEra && selectedEra !== currentEra) {
@@ -931,7 +932,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (editModeControl) {
     editModeControl.addEventListener("click", (e) => {
-      const btn = e.target.closest(".era-btn[data-edit-mode]");
+      const btn = e.target.closest(".seg-btn[data-edit-mode]");
       if (!btn) return;
       const mode = btn.getAttribute("data-edit-mode");
       if (mode && mode !== currentEditModeStyle) {
