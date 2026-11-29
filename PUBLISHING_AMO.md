@@ -10,7 +10,7 @@ Generate the clean release bundle and validate with zero warnings:
 python3 build.py --lint
 ```
 
-Upload archive: `dist/pollux-palette-1.0.0-amo.zip` (18 runtime + license files; dev scripts and markdown docs are excluded).
+Upload archive: `dist/pollux-palette-1.0.0-amo.zip` (19 runtime + license files; dev scripts and markdown docs are excluded).
 
 ---
 

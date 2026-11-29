@@ -35,7 +35,7 @@ browser.runtime.onInstalled.addListener(() => {
 });
 
 function broadcastToGeminiTabs(payload) {
-  browser.tabs.query({ url: "*://gemini.google.com/*" }, (tabs) => {
+  browser.tabs.query({ url: "https://gemini.google.com/*" }, (tabs) => {
     for (const tab of tabs || []) {
       browser.tabs.sendMessage(tab.id, payload).catch(() => {});
     }
@@ -97,7 +97,7 @@ browser.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const enabled = Boolean(msg.enabled);
     browser.storage.local.set({ pluginEnabled: enabled }, () => {
       broadcastToGeminiTabs({ type: "SET_ENABLED", enabled });
-      browser.tabs.query({ url: "*://gemini.google.com/*" }, (tabs) => {
+      browser.tabs.query({ url: "https://gemini.google.com/*" }, (tabs) => {
         for (const tab of tabs || []) {
           if (tab && typeof tab.id === "number") {
             browser.tabs.reload(tab.id).catch(() => {});

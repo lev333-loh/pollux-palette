@@ -16,7 +16,6 @@
   },
   "permissions": [
     "storage",
-    "tabs",
     "theme",
     "https://gemini.google.com/*",
     "https://ogs.google.com/*"
@@ -48,9 +47,6 @@
       "run_at": "document_start",
       "all_frames": true
     }
-  ],
-  "web_accessible_resources": [
-    "theme-map.json"
   ],
   "browser_specific_settings": {
     "gecko": {

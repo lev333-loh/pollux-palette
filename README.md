@@ -11,15 +11,16 @@
   - `Monet 2021 (AOSP)`: Follows documented Android 12 `ColorScheme.kt` chroma ratios.
   - `Monet 2026 (Approx.)`: Cleanroom algorithmic approximation inspired by Material 3 Expressive higher vibrancy *(see Disclaimer below)*.
   - Schemes: `Tonal Spot`, `Rainbow`, `Vibrant`, `Expressive`, `Neutral`, `Fidelity`, `Monochrome`, plus `Direct` (linear Non-Monet RGB tint/shade scale directly from the seed color).
-- **Light & Dark Modes + Pywalfox Sync**: Toggle Light/Dark live or pull your active Firefox/Pywalfox theme seed color.
+- **Light, Dark & AMOLED Pure Black (`#000000`) + Pywalfox Sync**: Toggle Light/Dark live, enable pure `#000000` OLED surfaces, or pull your active Firefox/Pywalfox theme seed color.
 - **Color Wheel, Presets & `+` Custom Presets**:
   - 8 built-in seeds (`Sakura`, `Lavender`, `Emerald`, `Ocean`, `Amber`, `Berry`, `Nord`, `Slate`).
   - One-click `+` chip adds the current `Active Seed` as a persistent custom preset (with remove `×` button and parity-responsive 1/2-column width).
 - **Pick from Wallpaper (`popup/picker.html`)**: Drop or paste an image to extract its dominant seed color and apply the Monet palette.
-- **User Query Edit Mode (`Canon` vs `Legacy`)**: Live switch between the unified Monet bubble (`Canon`) and native Gemini wide edit form (`Legacy`), scoped with native CSS `@scope`.
-- **In-Popup Settings & M3 Contrast Level (`-0.5` .. `+1.0`)**: Click the header gear button to open settings directly inside the popup (`Soft`, `Standard`, `Medium`, `High` contrast presets + slider, wired for upcoming Monet sliders).
+- **In-Popup Settings (`Contrast`, `Vibrancy`, `Surface Tint`, `Monet Era`, `Edit Mode`, `6 Languages`)**:
+  - Real-time sliders + preset chips for **Contrast Level** (`-0.5`..`+1.0`), **Vibrancy** (`0.0×`..`2.0×`), and **Surface Tint** (`0.0×`..`3.0×`), plus reset button in header.
+  - **AMOLED Black**, **Monet Era** (`2021` vs `2026*`), **Text Edit Mode** (`Canon` bubble vs `Legacy` wide edit form), and **6-language UI** (`English`, `Українська`, `Русский`, `Deutsch`, `日本語`, `中文 (简体)`).
 - **Power Toggle + Zero FOUC**: Header power button enables/disables extension theming and reloads open `gemini.google.com` tabs; styles apply at `document_start` via `document.adoptedStyleSheets`.
-- **Full Surface Coverage**: Styles main chat, React/StyleX islands (`/library` and Search Chats modal), menus, tooltips, bottom sheets, code blocks, and the One Google account popup.
+- **Full Surface Coverage**: Styles main chat, React/StyleX islands (`/library`, `/import`, Search Chats modal), blockquotes, code blocks, snackbars, menus, tooltips, bottom sheets, dialogs, and the One Google account popup.
 
 ---
 
