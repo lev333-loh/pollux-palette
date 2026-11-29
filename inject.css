@@ -31,6 +31,20 @@ header,
   background-color: var(--gem-sys-color--surface, var(--monet-surface, #141216)) !important;
 }
 
+/* Strip hardcoded ambient .lm-glow halo whose fixed ::before/::after pseudo-elements
+   overflow chat-window and paint a dark/blue gradient seam across the top header on <960px/short viewports */
+.lm-glow,
+.lm-glow::before,
+.lm-glow::after,
+.show-lm-background .lm-glow,
+.show-lm-background .lm-glow::before,
+.show-lm-background .lm-glow::after {
+  display: none !important;
+  content: none !important;
+  background: none !important;
+  opacity: 0 !important;
+}
+
 button, a, [role="button"], [role="menuitem"],
 mat-icon, gem-icon, .mdc-icon-button, [aria-label*="меню" i] {
   touch-action: manipulation !important;
