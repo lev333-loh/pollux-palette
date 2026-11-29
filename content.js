@@ -308,7 +308,8 @@
     "declared-route-island-page", ".route-island-host", "[data-root-style]",
     "[data-root-style].xmtc9b4.xmtc9b4", "[data-root-style].x11bkym0.x11bkym0",
     "[data-root-style].x1wv52q2", ".xmtc9b4.xmtc9b4", ".x11bkym0.x11bkym0",
-    ".x1wv52q2", "[role=\"dialog\"]"
+    ".x1wv52q2", "[role=\"dialog\"]",
+    "iframe[name=\"account\"]", "iframe[name=\"app\"]", "iframe[src*=\"ogs.google.com\"]"
   ];
 
   function resolveBranchTokens(rawP, isDark) {
@@ -554,21 +555,8 @@
         `.dGrefb, .nz9sqb .dGrefb { border-color: ${borderCol} !important; }`
       );
     } else {
-      const baseList = [
-        "mat-sidenav", ".mat-drawer", "bard-sidenav", "bard-sidenav-container", "side-navigation-v2", "side-navigation-content",
-        "input-area-v2", ".user-query-bubble-with-background", "code-block",
-        ".cdk-overlay-container", "mat-bottom-sheet-container", "gem-bottom-sheet",
-        ".popover-menu", "gem-menu", "mat-menu-panel", ".mat-mdc-menu-panel",
-        "mat-tooltip-component", ".mat-mdc-tooltip", ".mat-mdc-tooltip-panel",
-        ".mat-mdc-tooltip-surface", ".gem-tooltip", ".mdc-tooltip",
-        "mat-dialog-container", ".mat-mdc-dialog-container", ".mat-mdc-dialog-surface",
-        "declared-route-island-page", ".route-island-host", "[data-root-style]",
-        "[data-root-style].xmtc9b4.xmtc9b4", "[data-root-style].x11bkym0.x11bkym0",
-        "[data-root-style].x1wv52q2", ".xmtc9b4.xmtc9b4", ".x11bkym0.x11bkym0",
-        ".x1wv52q2", "[role=\"dialog\"]"
-      ];
-      const baseElements = baseList.join(", ");
-      const scopedElements = (prefix) => baseList.map((s) => `${prefix} ${s}`).join(", ");
+      const baseElements = GEMINI_BASE_SELECTORS.join(", ");
+      const scopedElements = (prefix) => GEMINI_BASE_SELECTORS.map((s) => `${prefix} ${s}`).join(", ");
       const darkScopes = ":root, html, body, [data-theme], .theme-dark, [data-theme=\"dark\"], .dark-theme, :where(.dark-theme)";
       const lightScopes = ":root, html, body, [data-theme], .theme-light, .light-theme, :where(.light-theme), .theme-host";
 

@@ -1566,10 +1566,12 @@ mat-sidenav [class*="profile"] {
    OGS renders the single .Lvwayc card inset 12px/8px inside the iframe so its shadow never clips */
 .boqOnegoogleliteOgbOneGoogleBar iframe[name="account"],
 iframe[name="account"],
-iframe[name="account"][src*="ogs.google.com"],
+iframe[name="app"],
+iframe[src*="ogs.google.com"],
 .cdk-overlay-pane:has(iframe[name="account"]) {
   background: transparent !important;
   background-color: transparent !important;
+  color-scheme: inherit !important;
   border: none !important;
   border-radius: 0 !important;
   box-shadow: none !important;
