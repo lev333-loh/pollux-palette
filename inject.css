@@ -1137,6 +1137,7 @@ gem-menu,
 mat-menu-panel,
 .mat-mdc-menu-panel {
   background-color: var(--monet-menu-bg, var(--gem-sys-color--surface-container-high, #F5E4EB)) !important;
+  color: var(--monet-menu-text, var(--gem-sys-color--on-surface, #22191E)) !important;
   border: 1px solid var(--monet-menu-border, var(--gem-sys-color--outline-variant, #D5C2CC)) !important;
   border-radius: 28px !important;
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.14), 0 2px 8px rgba(0, 0, 0, 0.06) !important;
@@ -1155,7 +1156,16 @@ gem-menu-item,
   padding: 10px 16px !important;
   box-sizing: border-box !important;
   background-color: transparent !important;
+  color: var(--monet-menu-text, var(--gem-sys-color--on-surface, #22191E)) !important;
   transition: background-color 0.15s ease !important;
+}
+
+gem-menu-item:not(.selected):not(:has(.selected)):not([aria-checked="true"]):not([aria-selected="true"]) mat-icon,
+gem-menu-item:not(.selected):not(:has(.selected)):not([aria-checked="true"]):not([aria-selected="true"]) gem-icon,
+gem-menu-item:not(.selected):not(:has(.selected)):not([aria-checked="true"]):not([aria-selected="true"]) svg,
+.mat-mdc-menu-item:not(.selected) mat-icon {
+  color: var(--monet-menu-text, var(--gem-sys-color--on-surface, #22191E)) !important;
+  fill: var(--monet-menu-text, var(--gem-sys-color--on-surface, #22191E)) !important;
 }
 
 gem-menu-item-content {

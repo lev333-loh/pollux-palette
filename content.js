@@ -681,29 +681,46 @@
     }
   }
 
+  function syncThemeClasses(mode) {
+    if (isOgs || !isPluginEnabled) return;
+    if (mode !== "light" && mode !== "dark") return;
+    const addCls = mode === "light" ? "light-theme" : "dark-theme";
+    const remCls = mode === "light" ? "dark-theme" : "light-theme";
+    const root = document.documentElement;
+    if (root) {
+      if (root.classList.contains(remCls) || !root.classList.contains(addCls)) {
+        root.classList.remove(remCls);
+        root.classList.add(addCls);
+      }
+      if (root.getAttribute("data-theme") !== mode) {
+        root.setAttribute("data-theme", mode);
+      }
+    }
+    const body = document.body;
+    if (body && (body.classList.contains(remCls) || !body.classList.contains(addCls))) {
+      body.classList.remove(remCls);
+      body.classList.add(addCls);
+    }
+  }
+
+  let bodyClassObserver = null;
+  function attachBodyClassSync() {
+    if (isOgs || bodyClassObserver || !document.body) return;
+    if (lastApplied) syncThemeClasses(lastThemeMode);
+    bodyClassObserver = new MutationObserver(() => {
+      if (isPluginEnabled && lastApplied) syncThemeClasses(lastThemeMode);
+    });
+    bodyClassObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+
   function applyPalette(palette, themeMode, opts) {
     if (!palette || !isPluginEnabled) return;
     lastApplied = palette;
     if (themeMode) lastThemeMode = themeMode;
     const mode = themeMode || lastThemeMode || "dark";
 
-    if (mode === "light") {
-      if (!document.documentElement.classList.contains("light-theme")) {
-        document.documentElement.classList.remove("dark-theme");
-        document.documentElement.classList.add("light-theme");
-      }
-      if (document.documentElement.getAttribute("data-theme") !== "light") {
-        document.documentElement.setAttribute("data-theme", "light");
-      }
-    } else if (mode === "dark") {
-      if (!document.documentElement.classList.contains("dark-theme")) {
-        document.documentElement.classList.remove("light-theme");
-        document.documentElement.classList.add("dark-theme");
-      }
-      if (document.documentElement.getAttribute("data-theme") !== "dark") {
-        document.documentElement.setAttribute("data-theme", "dark");
-      }
-    }
+    syncThemeClasses(mode);
+    attachBodyClassSync();
 
     if (!isOgs) {
       // Fast path: static CSSStyleSheet (parsed ONCE per mode) + incremental inline --mp-* vars (~5x faster than replaceSync)
@@ -899,11 +916,25 @@
       }
     }
   });
-  if (document.body) {
+  let bodyAttached = false;
+  function attachBodyObservers() {
+    if (bodyAttached || !document.body) return false;
+    bodyAttached = true;
+    attachBodyClassSync();
     overlayObserver.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener("DOMContentLoaded", () => {
-      if (document.body) overlayObserver.observe(document.body, { childList: true, subtree: true });
+    return true;
+  }
+
+  if (!attachBodyObservers()) {
+    // Gemini streams SSR HTML while readyState stays "loading" — attach as soon as <body> appears
+    const rootObserver = new MutationObserver(() => {
+      if (attachBodyObservers()) rootObserver.disconnect();
     });
+    if (document.documentElement) {
+      rootObserver.observe(document.documentElement, { childList: true });
+    }
+    document.addEventListener("DOMContentLoaded", () => {
+      if (attachBodyObservers()) rootObserver.disconnect();
+    }, { once: true });
   }
 })();
