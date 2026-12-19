@@ -1711,6 +1711,7 @@ body[jscontroller] .Pzuhxc.CkSNRd {
 
 body[jscontroller] .N6gx9b,
 body[jscontroller] .kykVM,
+body[jscontroller] .RH7ynd,
 body[jscontroller] .NPEKs,
 body[jscontroller] .nz9sqb .NPEKs,
 body[jscontroller] .bOwcqf,
@@ -1723,10 +1724,15 @@ body[jscontroller] .nz9sqb .bOwcqf {
 body[jscontroller] .kykVM,
 c-wiz.aRDKUe .kykVM,
 c-wiz.J5OKee .kykVM,
-.kykVM {
+.kykVM,
+body[jscontroller] .RH7ynd,
+.RH7ynd,
+.RH7ynd.ne4Ztb,
+[jscontroller="mtvYtd"] {
   background: var(--monet-sidebar-selected-bg, var(--gm3-sys-color-primary, #57404E)) !important;
   background-color: var(--monet-sidebar-selected-bg, var(--gm3-sys-color-primary, #57404E)) !important;
   background-image: none !important;
+  border: 1px solid var(--monet-border, var(--gm3-sys-color-hairline, rgba(255, 255, 255, 0.14))) !important;
   box-shadow: none !important;
   display: inline-flex !important;
   align-items: center !important;
@@ -1735,20 +1741,28 @@ c-wiz.J5OKee .kykVM,
 }
 
 .kykVM::before,
-.kykVM::after {
+.kykVM::after,
+.RH7ynd::before,
+.RH7ynd::after {
   display: none !important;
   content: none !important;
   background: none !important;
 }
 
-/* Strip hardcoded blue gradient wave image inside Pro pill */
+/* Strip hardcoded blue/purple wave or glow layers inside Pro pill */
 body[jscontroller] .kykVM .oU5yj,
 body[jscontroller] img.oU5yj,
 c-wiz.aRDKUe .kykVM .oU5yj,
 c-wiz.J5OKee .kykVM .oU5yj,
 .kykVM > img,
 img.oU5yj,
-img[src*="tier_wave"] {
+img[src*="tier_wave"],
+body[jscontroller] .RH7ynd > div[aria-hidden="true"],
+.RH7ynd > div[aria-hidden="true"],
+.RH7ynd .jJEVUd,
+.RH7ynd .hZKrIe,
+.RH7ynd .uFzjBe,
+.RH7ynd .bHjizf {
   display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
@@ -1762,26 +1776,36 @@ img[src*="tier_wave"] {
 body[jscontroller] .kykVM .YzbLde,
 c-wiz.aRDKUe .kykVM .YzbLde,
 c-wiz.J5OKee .kykVM .YzbLde,
-.kykVM .YzbLde {
+.kykVM .YzbLde,
+body[jscontroller] .RH7ynd .TXrDZc,
+.RH7ynd .TXrDZc,
+.RH7ynd > span {
   color: var(--monet-sidebar-selected-text, var(--gm3-sys-color-on-primary, #FFD8ED)) !important;
   position: relative !important;
   z-index: 1 !important;
 }
 
-/* Replace Google rainbow avatar ring PNG with crisp Material You primary ring */
+/* Replace Google rainbow/animated avatar ring with crisp Material You primary ring */
+body[jscontroller] .zH8ZJ:has(> .R1BIob),
 body[jscontroller] .zH8ZJ:has(> img.R1BIob),
 body[jscontroller] .zH8ZJ:has(> img[src*="/gb/images/ring/"]) {
   overflow: visible !important;
 }
 
+body[jscontroller] .R1BIob,
+body[jscontroller] .R1BIob *,
+.R1BIob,
+.R1BIob *,
 body[jscontroller] img.R1BIob,
 body[jscontroller] img[src*="/gb/images/ring/"],
 .gb_2 img[src*="/gb/images/ring/"],
 img[src*="/gb/images/ring/"] {
+  display: none !important;
   opacity: 0 !important;
   visibility: hidden !important;
 }
 
+body[jscontroller] .zH8ZJ:has(> .R1BIob)::before,
 body[jscontroller] .zH8ZJ:has(> img.R1BIob)::before,
 body[jscontroller] .zH8ZJ:has(> img[src*="/gb/images/ring/"])::before {
   content: "" !important;
