@@ -6,9 +6,11 @@
 
 **🎨 Gemini Material You Theme** — standalone WebExtension for **Firefox Desktop & Mobile** that brings dynamic **Material You (Monet)** theming and cohesive **Material 3** styling to [Gemini Web](https://gemini.google.com/) and the embedded One Google Account widget (`ogs.google.com`).
 
-[![Version](https://img.shields.io/badge/version-v1.0.0-814F70?style=flat-square)](manifest.json)
-[![Firefox Desktop](https://img.shields.io/badge/Firefox-140%2B-FF7139?style=flat-square&logo=firefox&logoColor=white)](manifest.json)
-[![Firefox Android](https://img.shields.io/badge/Firefox%20Android-142%2B-FF7139?style=flat-square&logo=android&logoColor=white)](manifest.json)
+[![Get the Add-on](https://img.shields.io/badge/Firefox%20Add--ons-Get%20Pollux%20Palette-FF7139?style=for-the-badge&logo=firefox-browser&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/)
+
+[![Version](https://img.shields.io/badge/version-v1.0.0-814F70?style=flat-square)](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/)
+[![Firefox Desktop](https://img.shields.io/badge/Firefox-140%2B-FF7139?style=flat-square&logo=firefox&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/)
+[![Firefox Android](https://img.shields.io/badge/Firefox%20Android-142%2B-FF7139?style=flat-square&logo=android&logoColor=white)](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-2E6C4C?style=flat-square)](LICENSE)
 [![Telemetry: Zero](https://img.shields.io/badge/telemetry-none-006495?style=flat-square)](amo-metadata.json)
 [![Engine: Vanilla JS](https://img.shields.io/badge/engine-Zero%20Deps%20JS-6750A4?style=flat-square&logo=javascript&logoColor=white)](material-color.js)
@@ -79,12 +81,20 @@
 
 ## 🦊 Installation
 
-### 📦 Permanent Install (No Temporary Reloading Required)
+### 🌐 Official Install — Mozilla Add-ons *(Recommended)*
 
-> **ℹ️ Why a signed `.xpi` or ESR/Dev build is required:**
-> Standard **Firefox Release** enforces Mozilla cryptographic signatures on `.xpi` packages and ignores `xpinstall.signatures.required` overrides for unsigned files.
+Pollux Palette is officially published on **Mozilla Add-ons (AMO)** for both **Firefox Desktop (140+)** and **Firefox for Android (142+)** with automatic updates:
 
-#### 🚀 Option A — Any Release Firefox (Desktop & Android) via Free Self-Signed `.xpi` *(Recommended)*
+➡️ **[Install Pollux Palette from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/)**
+
+1. Open the official [Pollux Palette AMO page](https://addons.mozilla.org/en-US/firefox/addon/pollux-palette/) in Firefox (Desktop or Android).
+2. Click **"Add to Firefox"**.
+3. Open [gemini.google.com](https://gemini.google.com/) and click the **Pollux Palette** icon in your toolbar (or Extensions menu on Android) to customize your theme.
+
+<details>
+<summary>🛠️ <b>Manual, Self-Signed & Development Installation</b></summary>
+
+#### 🚀 Self-Signed `.xpi` (Custom Builds on Release Firefox)
 1. Build the clean release bundle:
    ```bash
    python3 build.py
@@ -96,15 +106,17 @@
      AMO_JWT_ISSUER="your-issuer" AMO_JWT_SECRET="your-secret" python3 build.py --sign
      ```
      Signed `.xpi` packages are saved to `dist/signed/`.
-3. In Firefox, open `about:addons` ➡️ click the gear icon ⚙️ ➡️ **"Install Add-on From File..."** ➡️ select your signed `.xpi`. It persists permanently across restarts.
+3. In Firefox, open `about:addons` ➡️ click the gear icon ⚙️ ➡️ **"Install Add-on From File..."** ➡️ select your signed `.xpi`.
 
-#### 🧪 Option B — Firefox ESR / Developer Edition / Nightly / LibreWolf *(Unsigned Direct Install)*
+#### 🧪 Unsigned Direct Install (Firefox ESR / Developer Edition / Nightly / LibreWolf)
 1. Open `about:config` and set `xpinstall.signatures.required` to `false`.
 2. Open `about:addons` ➡️ click the gear icon ⚙️ ➡️ **"Install Add-on From File..."** ➡️ select `dist/pollux-palette-1.0.0-unsigned.xpi`.
 
-### 🛠️ Temporary Install (Development / Testing)
+#### 🧰 Temporary Install (Development / Testing)
 - **🖥️ Firefox Desktop:** Open `about:debugging#/runtime/this-firefox` ➡️ **"Load Temporary Add-on..."** ➡️ pick `manifest.json` (or `dist/pollux-palette-1.0.0-unsigned.xpi`).
 - **📱 Firefox Android (Nightly / Beta):** Enable Debug mode in Firefox Settings (tap the Firefox logo 5 times) and install via Custom Add-on Collection or USB `about:debugging`.
+
+</details>
 
 ---
 
